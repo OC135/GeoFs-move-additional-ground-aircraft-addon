@@ -19,12 +19,20 @@
   //   aircraftJsonUrl  : aircraft.jsonのrawURL(あればこれを最優先で取得)。不要なら null
   //   aircraftJsonText : aircraft.jsonの埋め込みテキスト(aircraftJsonUrlが無い/失敗時に使用)
   //   signs            : 回転方向(1/-1)を機体ごとに上書き。キー: flap, airbrake, gear, gearDoor, feather
+  //   displayName      : 地図(GeoFSのマップ)のゴーストのツールチップに出す機体名
+  //   nativeFrames     : true にすると、aircraft.jsonの動きをGeoFS本体と同じ向き・同じ量で再現する(GeoFS本体のモデルのノードを
+  //                      実測した結果に合わせ、回転軸を X→-X, Y→Z, Z→-Y(ノード局所)に変換する。signsの補正は使わない)。
+  //                      脚・扉・フラップ・垂直尾翼・はしごなどがおかしい機体で使う。
+  //   nativeAxes       : nativeFrames の機体で、aircraft.jsonの回転軸(X/Y/Z)がモデルのノード局所のどの向きに当たるかを
+  //                      { X:[x,y,z], Y:[x,y,z], Z:[x,y,z] } で指定する(省略時は F/A-18 と同じ X→-X, Y→Z, Z→-Y)。
+  //                      GeoFS本体のモデルを動かして測って決める(B777は X→-X, Y→-Y, Z→-Z)。
   //   engineFan        : { maxRpm, maxDegPerSec } を付けると、エンジンファン(aircraft.jsonのvalue:"prop")を
   //                      記録のエンジン回転数に比例した速さで回す(F-35のリフトファンのようにVTOL専用のものには付けない)
   //   gameAircraftId   : modelUrlが空のときGeoFS内部リストから探すための機体ID(通常は不要)
   // =========================================================
   const AIRCRAFT_REGISTRY = {
     'f35b1': {
+      displayName: 'F-35B', // 地図のツールチップに出す機体名
       modelUrl: 'https://oc135.github.io/test6/f35b1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/f35baircraft.json',
       aircraftJsonText: null,
@@ -32,6 +40,7 @@
     },
     // F-35B (VMFA-211塗装)
     'f35b-vmfa211': {
+      displayName: 'F-35B', // 地図のツールチップに出す機体名
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/vmfa211f3501_1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/f35baircraft.json',
       aircraftJsonText: null,
@@ -39,6 +48,7 @@
     },
     // F-35B (VMFA-211塗装・別機体)
     'f35b-vmfa211-03': {
+      displayName: 'F-35B', // 地図のツールチップに出す機体名
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/vmfa211f3503_1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/f35baircraft.json',
       aircraftJsonText: null,
@@ -46,14 +56,59 @@
     },
     // Boeing 737-800 (JAL塗装)
     'b738-jal': {
+      displayName: 'Boeing 737-800', // 地図のツールチップに出す機体名
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/jalb7381.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/b738aircraft.json',
       aircraftJsonText: null,
       signs: { gear: -1 }, // 回転方向の上書き(flap/airbrake/gear/gearDoor/feather。1か-1)。737は主脚が外側に動いたため反転
+      engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
+      gameAircraftId: null
+    },
+    // F/A-18 (vfa213f18214_1)
+    'fa18': {
+      displayName: 'F/A-18F', // 地図のツールチップに出す機体名
+      nativeFrames: true, // GeoFS本体と同じ向き・量で動かす(回転軸の変換・符号補正なし・delay・scale)
+      modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/vfa213f18214_1.glb',
+      aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/fa18aircraft.json',
+      aircraftJsonText: null,
+      engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
+      gameAircraftId: null
+    },
+    // F/A-18 (vfa213f18201_1) 214号機と同じ形状・ノード構成。aircraft.jsonも共通
+    'fa18-201': {
+      displayName: 'F/A-18F', // 地図のツールチップに出す機体名
+      nativeFrames: true,
+      modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/vfa213f18201_1.glb',
+      aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/fa18aircraft.json',
+      aircraftJsonText: null,
+      engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
+      gameAircraftId: null
+    },
+    // Boeing 777-200ER (ANA塗装) モデルはGeoFS Extra Vehiclesの777-200ER(MirageModels)と同じ作り・同じaircraft.json
+    'b772-ana': {
+      displayName: 'Boeing 777-200ER', // 地図のツールチップに出す機体名
+      nativeFrames: true,
+      nativeAxes: { X: [-1, 0, 0], Y: [0, -1, 0], Z: [0, 0, -1] }, // このモデルは全軸が局所軸の逆向き(GeoFS本体で測定)
+      modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/anab772_1.glb',
+      aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/b772aircraft.json',
+      aircraftJsonText: null,
+      engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
+      gameAircraftId: null
+    },
+    // Airbus A350-900 (JAL塗装)
+    'a359-jal': {
+      displayName: 'Airbus A350-900', // 地図のツールチップに出す機体名
+      modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/jala359_1.glb',
+      aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/a359aircraft.json',
+      aircraftJsonText: null,
+      nativeFrames: true,
+      nativeAxes: { X: [-1, 0, 0], Y: [0, -1, 0], Z: [0, 0, -1] }, // このモデルは全軸が局所軸の逆向き(GeoFS本体で測定)
+      engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
       gameAircraftId: null
     },
     // KC-135R (hhkc135r_1)
     'kc135r': {
+      displayName: 'KC-135R', // 地図のツールチップに出す機体名
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/hhkc135r_1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/kc135raircraft.json',
       aircraftJsonText: null,
@@ -69,6 +124,7 @@
     },
     // F-35B (nof35_1)
     'f35b-nof35': {
+      displayName: 'F-35B', // 地図のツールチップに出す機体名
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/nof35_1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/f35baircraft.json',
       aircraftJsonText: null,
@@ -77,6 +133,7 @@
     },
     // 川崎 C-1 (aircraft.jsonはrawURLから取得)
     'c1': {
+      displayName: 'Kawasaki C-1', // 地図のツールチップに出す機体名
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/acftc17.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/c1aircraft.json',
       aircraftJsonText: null,
@@ -93,6 +150,8 @@
   //   短い方は最後の位置で待機する。
   //   記録の途切れ(ポーズ中の空白)は、既定ですべて再生時間から詰める。詰めたくないplaybackにだけ
   //   collapseGaps: false を付ける(別のplaybackの基準にする場合など)。
+  //   エンジンを切って駐機中に機体が一度だけ宙に浮いて落ちる記録は、既定で取り除く(その分だけ短くなる)。
+  //   取り除きたくないplaybackにだけ removeParkedHops: false を付ける。
   //   vtolTakeoff: { nozzleScale: 0.5 } を付けると、離陸の間だけVTOLモードをオンにし、ノズル角度を
   //   既定の0.5倍にする(離陸=地面付近でエンジン高回転〜ギアが上がり切るまで)。VTOLモードは、
   //   推力が全開になる2秒前(deployedBeforeFullSec)までに展開し切る。
@@ -106,6 +165,10 @@
     { aircraft: 'f35b-nof35', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTA_F35_1.json', vtolTakeoff: { nozzleScale: 0.5, startSec: 915, untilSec: 970 } },
     { aircraft: 'f35b-nof35', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTA_F35_2.json', vtolTakeoff: { nozzleScale: 0.5, startSec: 920, untilSec: 979 } },
     { aircraft: 'f35b-nof35', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTA_F35_3.json', vtolTakeoff: { nozzleScale: 0.5, startSec: 925, untilSec: 987 } },
+    { aircraft: 'fa18', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTA_F18_1.json' },
+    { aircraft: 'fa18-201', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTA_F18_2.json' },
+    { aircraft: 'b772-ana', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTT_B772_ANA_1.json' },
+    { aircraft: 'a359-jal', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTT_A359_JAL_1.json' },
     { aircraft: 'kc135r', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTY_KC135R_1.json', syncGroup: 'rjty' },
     { aircraft: 'b738-jal', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJBD_B738_1.json' },
     { aircraft: 'f35b-vmfa211', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTY_F35_1.json', syncGroup: 'rjty', fillGapsFrom: 'RJTY_F35_2.json', collapseGaps: false },
@@ -463,6 +526,54 @@
     }
 
     // ---------------------------------------------------------
+    // エンジンを切って駐機している最中に、機体が一度だけ宙に浮いてから落ちる記録(記録上のバグ)を取り除く。
+    //  検出: エンジン回転(st[3])が offRpm 以下で、水平位置がほぼ動かない(maxMoveM以内)まま、
+    //        高度が直前の地面の高さ+riseM以上に浮き上がり、その後に地面へ戻って落ち着く(高度・ピッチが
+    //        安定したサンプルが settleCount 個続く)区間。落ち着く前に位置が動く/回転が上がる/maxSecを
+    //        超える場合は、本物の飛行とみなして何もしない。
+    //  除去: 浮いている区間(落下・バウンドを含む)のサンプルを削除し、以降の時刻を前倒しして
+    //        直前のサンプルのすぐ後ろへつなぐ(空白にならない)。
+    //  戻り値: { count: 取り除いた回数, removedSec: 短縮した秒数 }。samplesは破壊的に更新される。
+    // ---------------------------------------------------------
+    function removeParkedHops(samples, opts) {
+      const o = Object.assign({ offRpm: 50, riseM: 2.5, maxMoveM: 1.5, maxSec: 120, settleAltM: 0.15, settlePitchRad: 0.005, settleCount: 3 }, opts || {});
+      const rpmOf = (sm) => (sm.st && sm.st[3]) || 0;
+      let count = 0, removedSec = 0;
+      let i = 4;
+      while (i < samples.length) {
+        const base = samples[i - 1];
+        const rise = samples[i].lla[2] - base.lla[2];
+        // 直前の約1秒間(4サンプル)は静止して安定していること
+        let calm = rpmOf(base) <= o.offRpm;
+        for (let k = i - 4; calm && k < i - 1; k++) {
+          if (Math.abs(samples[k].lla[2] - base.lla[2]) > 0.2 || rpmOf(samples[k]) > o.offRpm) calm = false;
+        }
+        if (!(calm && rise >= o.riseM && rpmOf(samples[i]) <= o.offRpm)) { i++; continue; }
+        // 浮き上がり〜落下〜落ち着くまでを探す
+        let resume = -1, ok = true;
+        let settled = 0;
+        for (let j = i; j < samples.length; j++) {
+          const sm = samples[j];
+          if (sm.t - base.t > o.maxSec || rpmOf(sm) > o.offRpm ||
+              haversineMeters(base.lla[0], base.lla[1], sm.lla[0], sm.lla[1]) > o.maxMoveM) { ok = false; break; }
+          const calmNow = Math.abs(sm.lla[2] - base.lla[2]) <= o.settleAltM && Math.abs(sm.htr[1] - base.htr[1]) <= o.settlePitchRad;
+          settled = calmNow ? settled + 1 : 0;
+          if (settled >= o.settleCount) { resume = j - o.settleCount + 1; break; }
+        }
+        if (!ok || resume < 0) { i++; continue; }
+        // samples[i .. resume-1] を取り除き、resume以降の時刻を前倒しする
+        const step = Math.max(0.05, Math.min(1, base.t - samples[i - 2].t)); // 通常のサンプル間隔
+        const shift = samples[resume].t - base.t - step;
+        samples.splice(i, resume - i);
+        for (let k = i; k < samples.length; k++) samples[k].t -= shift;
+        removedSec += shift;
+        count++;
+        i = i + 1;
+      }
+      return { count, removedSec };
+    }
+
+    // ---------------------------------------------------------
     // 離陸の間だけ垂直離着陸(VTOL)モードをオンにする印(sample.vtol: 0〜1)を付ける。
     //  離陸の開始: 地面付近(高度が地面+groundMarginM以内)でエンジン回転(st[3])がtakeoffRpm以上
     //  離陸の終了: ギアが上がり切る(ct[4]がgearUpThreshold以上)まで。
@@ -547,7 +658,7 @@
       }
     }
 
-    return { parseSamples, fillGapsFromReference, collapseGaps, markTakeoffVtol, markEngineFan };
+    return { parseSamples, fillGapsFromReference, collapseGaps, removeParkedHops, markTakeoffVtol, markEngineFan };
   })();
 
 
@@ -718,6 +829,7 @@
     const propNodes = [];
     const featherNodes = []; // エンジン排気ノズル(feather.XXX)。value:"rpm"で、rampで正規化して使う
     const hideNodes = []; // { node, channel, threshold } -- 各チャンネルの値がthreshold以上でノードを隠す
+    const scaleNodes = []; // { node, axis:[x,y,z], channel, valueRamp|ratio } -- scaleアニメーション(はしごの出し入れ等)
 
     const CHANNEL_MAP = {
       flapsPosition: 'flap',
@@ -747,8 +859,13 @@
           if (anim.value === 'optionalAnimatedPartPosition') vtolNodes.push(entry);
           if (anim.value === 'prop') propNodes.push(entry); // リフトファン等の回転(VTOLモード中だけ回す)
           if (anim.value === 'rpm' && Array.isArray(anim.ramp) && anim.ramp.length >= 2) {
-            featherNodes.push(Object.assign({}, entry, { rampLow: anim.ramp[0], rampHigh: anim.ramp[1] }));
+            featherNodes.push(Object.assign({}, entry, { rampLow: anim.ramp[0], rampHigh: anim.ramp[1], rampHold: anim.ramp.length >= 4 ? anim.ramp[2] : null, rampEnd: anim.ramp.length >= 4 ? anim.ramp[3] : null }));
           }
+        } else if (anim.type === 'scale' && CHANNEL_MAP[anim.value] && Array.isArray(anim.axis) && anim.axis.length === 3 && part.parent !== 'cockpit') {
+          scaleNodes.push({ node: nodeName, axis: anim.axis, channel: CHANNEL_MAP[anim.value], ratio: typeof anim.ratio === 'number' ? anim.ratio : 1, valueRamp: hasRamp ? anim.valueRamp : null });
+        } else if (anim.type === 'hide' && anim.value === 'rpm' && typeof anim.lt === 'number' && part.parent !== 'cockpit') {
+          // エンジン回転数が lt 未満の間は非表示(A350のスピニングファン円盤など。GeoFS本体で動作確認済み)
+          hideNodes.push({ node: nodeName, channel: 'rpm', below: anim.lt });
         } else if (anim.type === 'hide' && CHANNEL_MAP[anim.value] && part.parent !== 'cockpit') {
           // cockpit配下(計器盤等)は外観表示に関係ないので除外
           const channel = CHANNEL_MAP[anim.value];
@@ -776,7 +893,7 @@
     if (!gearNodes.length) console.warn('[Playback Ghost] ギアのアニメーション定義(value:"gearPosition")が見つかりませんでした。');
     if (!featherNodes.length) console.warn('[Playback Ghost] 排気ノズルのアニメーション定義(value:"rpm")が見つかりませんでした。');
 
-    return { flapNodes, airbrakeNodes, gearNodes, vtolNodes, propNodes, featherNodes, hideNodes, flapsSteps };
+    return { flapNodes, airbrakeNodes, gearNodes, vtolNodes, propNodes, featherNodes, hideNodes, scaleNodes, flapsSteps };
   }
 
   // flapPos/airbrakePos(いずれも0〜1に正規化済み)から、ノードごとの軸別回転角度(度)を計算する。
@@ -803,22 +920,31 @@
 
     // 回転方向の符号。機体ごとにレジストリの signs で上書きできる(未指定なら共通の定数を使う)
     const sg = (key, fallback) => (animDefs.signs && typeof animDefs.signs[key] === 'number') ? animDefs.signs[key] : fallback;
-    const flapSign = sg('flap', FLAP_ROTATION_SIGN);
-    const airbrakeSign = sg('airbrake', AIRBRAKE_ROTATION_SIGN);
-    const gearSign = sg('gear', GEAR_ROTATION_SIGN);
-    const gearDoorSign = sg('gearDoor', GEAR_DOOR_ROTATION_SIGN);
-    const featherSign = sg('feather', FEATHER_ROTATION_SIGN);
+    const nf = !!animDefs.nativeFrames; // 本体と同じ向き(符号補正なし)
+    const flapSign = nf ? 1 : sg('flap', FLAP_ROTATION_SIGN);
+    const airbrakeSign = nf ? 1 : sg('airbrake', AIRBRAKE_ROTATION_SIGN);
+    const gearSign = nf ? 1 : sg('gear', GEAR_ROTATION_SIGN);
+    const gearDoorSign = nf ? 1 : sg('gearDoor', GEAR_DOOR_ROTATION_SIGN);
+    const featherSign = animDefs.nativeFrames ? 1 : sg('feather', FEATHER_ROTATION_SIGN);
 
-    animDefs.flapNodes.forEach(e => addContribution(e, flapPos * flapSign));
-    animDefs.airbrakeNodes.forEach(e => addContribution(e, airbrakePos * airbrakeSign));
-    animDefs.gearNodes.forEach(e => addContribution(e, gearPos * (e.isDoor ? gearDoorSign : gearSign)));
+    // applyDelay(nativeFramesを含む)の機体は、aircraft.jsonの delay をGeoFS本体と同じ結果になるよう適用する。
+    //   本体: v-=delay; 0〜1に丸め; delay<0なら v+=delay; さらに ratio を 1/(1-|delay|) 倍する。
+    //   → 結果は「delay>0: delayに達してから動き出して最後に全量 / delay<0: (1+delay)で先に全量」(0〜1に引き伸ばす)と同じ。
+    const dl = (v, e) => {
+      const d = animDefs.applyDelay ? (e.delay || 0) : 0;
+      return d > 0 ? Math.min(1, Math.max(0, (v - d) / (1 - d)))
+           : d < 0 ? Math.min(1, Math.max(0, v / (1 + d))) : v;
+    };
+    animDefs.flapNodes.forEach(e => addContribution(e, dl(flapPos, e) * flapSign));
+    animDefs.airbrakeNodes.forEach(e => addContribution(e, dl(airbrakePos, e) * airbrakeSign));
+    animDefs.gearNodes.forEach(e => addContribution(e, dl(gearPos, e) * (e.isDoor ? gearDoorSign : gearSign)));
     // 垂直離着陸(VTOL)モードのアニメーション(optionalAnimatedPartPosition)。
     // sample.vtol(0〜1)が与えられた時だけ動かす(tapeのct値からは動かさない)。
     // ノズル本体(VTOL_NOZZLE_NODES)だけは角度を vtolNozzleScale 倍にする(扉・リフトファン等はそのまま)。
     // vtolPosが0の時も必ず計算して(角度0を書き込んで)、扉やノズルを閉じた状態に戻す。
     // (0の時に何も書かないと、VTOLが終わった後やシーク・ループの後も、最後の開いた状態が残ってしまう)
     if (animDefs.vtolNodes) {
-      const vtolSign = sg('vtol', VTOL_ROTATION_SIGN);
+      const vtolSign = nf ? 1 : sg('vtol', VTOL_ROTATION_SIGN);
       // delay: 正の値=その値まで待ってから動き出す(ノズル等) / 負の値=(1+delay)で先に動き切る(扉)
       // → 扉が先に開いてからノズルが回る、というGeoFS本来の順序になる。
       const shape = (v, d) => d > 0 ? Math.min(1, Math.max(0, (v - d) / (1 - d)))
@@ -836,7 +962,11 @@
     // エンジン排気ノズル(feather.XXX): "rpm"をそれぞれのramp[low,high]で0〜1に正規化してから使う
     animDefs.featherNodes.forEach(e => {
       const lo = e.rampLow, hi = e.rampHigh;
-      const frac = hi > lo ? Math.min(1, Math.max(0, (rpm - lo) / (hi - lo))) : 0;
+      let frac = hi > lo ? Math.min(1, Math.max(0, (rpm - lo) / (hi - lo))) : 0;
+      // ramp が4点 [開始, 全開, 全開の終わり, 0に戻る] の場合は、全開の終わりを過ぎたら0へ戻す(台形)
+      if (e.rampEnd != null && e.rampEnd > e.rampHold && rpm > e.rampHold) {
+        frac = Math.min(1, Math.max(0, 1 - (rpm - e.rampHold) / (e.rampEnd - e.rampHold)));
+      }
       addContribution(e, frac * featherSign);
     });
 
@@ -849,9 +979,22 @@
     return byNode; // { ノード名: { X: 度, Y: 度, Z: 度 }, ... }
   }
 
-  function nodeRotationToQuaternion(rotDeg) {
-    let q = window.Cesium.Quaternion.clone(window.Cesium.Quaternion.IDENTITY);
-    const axes = [
+  function nodeRotationToQuaternion(rotDeg, nodeName, animDefs) {
+    const Cs = window.Cesium;
+    const nf = !!(animDefs && animDefs.nativeFrames);
+    let q = Cs.Quaternion.clone(Cs.Quaternion.IDENTITY);
+    // nativeFrames: GeoFS本体が実際に動かしているCesiumのノードを測った結果(F/A-18F)に合わせる。
+    //   GeoFSのaircraft.jsonの回転(X右/Y前/Z上の右手系, 角度θ)は、モデルのノード局所では
+    //   X軸→(-1,0,0)まわり, Y軸→(0,0,1)まわり, Z軸→(0,-1,0)まわりに同じ角度θで回る(ノード局所=初期回転の内側)。
+    //   Cesiumのノード変換もノード局所で掛かるので、ノード初期回転による変換は要らない。
+    //   ただしこの軸の対応はモデルの作り方で違う(B777は X→-X, Y→-Y, Z→-Z)ため、機体レジストリの
+    //   nativeAxes で { X:[x,y,z], Y:[...], Z:[...] } を指定すると、そちらを使う。
+    const na = nf && animDefs.nativeAxes;
+    const axes = nf ? [
+      ['X', na ? new Cs.Cartesian3(na.X[0], na.X[1], na.X[2]) : new Cs.Cartesian3(-1, 0, 0)],
+      ['Y', na ? new Cs.Cartesian3(na.Y[0], na.Y[1], na.Y[2]) : new Cs.Cartesian3(0, 0, 1)],
+      ['Z', na ? new Cs.Cartesian3(na.Z[0], na.Z[1], na.Z[2]) : new Cs.Cartesian3(0, -1, 0)]
+    ] : [
       ['X', window.Cesium.Cartesian3.UNIT_X],
       ['Y', window.Cesium.Cartesian3.UNIT_Y],
       ['Z', window.Cesium.Cartesian3.UNIT_Z]
@@ -870,6 +1013,10 @@
     const hidden = new Set();
     for (const h of animDefs.hideNodes) {
       const v = values[h.channel];
+      if (typeof h.below === 'number') {
+        if (typeof v === 'number' && v < h.below) hidden.add(h.node); // 〜未満で非表示(rpm)
+        continue;
+      }
       if (typeof v === 'number' && v >= h.threshold) hidden.add(h.node);
     }
     return hidden;
@@ -879,7 +1026,10 @@
     if (!entity || !entity.model || !sample || !sample.ct || !sample.ct.length || !animDefs) return;
 
     const flapRaw = sample.ct[FLAP_CT_INDEX] || 0;
-    const flapPos = Math.min(1, Math.max(0, flapRaw / animDefs.flapsSteps)) * FLAP_AMOUNT_SCALE;
+    // nativeFrames: GeoFSの flapsPosition は段数そのもの(0〜flapsSteps)なので、割らずにそのまま使う
+    const flapPos = animDefs.nativeFrames
+      ? Math.min(animDefs.flapsSteps, Math.max(0, flapRaw))
+      : Math.min(1, Math.max(0, flapRaw / animDefs.flapsSteps)) * FLAP_AMOUNT_SCALE;
 
     const airbrakeRaw = sample.ct[AIRBRAKE_CT_INDEX] || 0;
     const airbrakePos = Math.min(1, Math.max(0, airbrakeRaw));
@@ -890,7 +1040,7 @@
     const rpm = (sample.st && sample.st[ST_RPM_INDEX] !== undefined) ? sample.st[ST_RPM_INDEX] : 0;
 
     const nodeRotDeg = computeNodeRotationDegrees(animDefs, flapPos, airbrakePos, gearPos, rpm, sample.vtol || 0, sample.vtolNozzleScale, (sample.vtolFan || 0) + ((sample.fan || 0) % 360));
-    const hiddenNodes = computeHiddenNodes(animDefs, { flap: flapPos, airbrake: airbrakePos, gear: gearPos });
+    const hiddenNodes = computeHiddenNodes(animDefs, { flap: flapPos, airbrake: airbrakePos, gear: gearPos, rpm: rpm });
 
     try {
       if (!entity.model.nodeTransformations) {
@@ -901,14 +1051,40 @@
       // 回転が定義されているノード + hideのみ定義されているノードの両方を処理対象にする
       const allNodeNames = new Set(Object.keys(nodeRotDeg));
       hiddenNodes.forEach(n => allNodeNames.add(n));
+      // 非表示の対象ノードは、表示に戻ったときにスケールを1へ戻すため毎回書き込む
+      animDefs.hideNodes.forEach(h => allNodeNames.add(h.node));
+      // scaleアニメーション(nativeFramesの機体だけ。チャンネルvtol=sample.vtol)
+      const scaleExtra = {};
+      if (animDefs.nativeFrames && animDefs.scaleNodes) {
+        const chVal = { flap: flapPos, airbrake: airbrakePos, gear: gearPos, vtol: sample.vtol || 0 };
+        animDefs.scaleNodes.forEach(e => {
+          const v = chVal[e.channel] || 0;
+          let amt;
+          if (e.valueRamp) {
+            const x = Math.min(1, Math.max(0, v)) * (e.valueRamp.length - 1);
+            const i0 = Math.floor(x), i1 = Math.min(e.valueRamp.length - 1, i0 + 1);
+            amt = e.valueRamp[i0] + (e.valueRamp[i1] - e.valueRamp[i0]) * (x - i0);
+          } else {
+            amt = v * e.ratio;
+          }
+          const cur = scaleExtra[e.node] || [1, 1, 1];
+          // GeoFSのZ-up軸(X右/Y前/Z上) → glTFのY-up軸: X→X, Y→Z(符号は絶対値のスケールなので無視), Z→Y
+          cur[0] += e.axis[0] * amt; cur[1] += e.axis[1] * amt; cur[2] += e.axis[2] * amt;
+          scaleExtra[e.node] = cur;
+          allNodeNames.add(e.node);
+        });
+      }
 
       allNodeNames.forEach(nodeName => {
-        const quat = nodeRotDeg[nodeName] ? nodeRotationToQuaternion(nodeRotDeg[nodeName]) : window.Cesium.Quaternion.clone(window.Cesium.Quaternion.IDENTITY);
+        const quat = nodeRotDeg[nodeName] ? nodeRotationToQuaternion(nodeRotDeg[nodeName], nodeName, animDefs) : window.Cesium.Quaternion.clone(window.Cesium.Quaternion.IDENTITY);
         const scaleValue = hiddenNodes.has(nodeName) ? 0 : 1;
+        // scaleアニメーション(はしごの出し入れ等): 本体は scale = 元の大きさ + axis * 値(valueRamp)
+        const sv = [scaleValue, scaleValue, scaleValue];
+        if (scaleExtra[nodeName]) for (let i = 0; i < 3; i++) sv[i] = scaleValue * scaleExtra[nodeName][i];
         const trs = new window.Cesium.TranslationRotationScale(
           window.Cesium.Cartesian3.ZERO,
           quat,
-          new window.Cesium.Cartesian3(scaleValue, scaleValue, scaleValue)
+          new window.Cesium.Cartesian3(sv[0], sv[1], sv[2])
         );
 
         // PropertyBagは addProperty() で明示的に登録しないと、代入した値が
@@ -1004,6 +1180,9 @@
         const modelUrl = await resolveAircraftModelUrl(entry);
         const animDefs = modelUrl ? await loadAnimationDefinitions(modelUrl, entry) : null;
         if (animDefs) animDefs.signs = entry.signs || null; // 機体ごとの回転方向の上書き
+        if (animDefs) animDefs.nativeFrames = !!entry.nativeFrames; // GeoFS本体と同じ回転の掛け方で動かすか
+        if (animDefs) animDefs.nativeAxes = entry.nativeAxes || null; // nativeFramesの回転軸の対応(モデルごと)
+        if (animDefs) animDefs.applyDelay = !!entry.applyDelay || !!entry.nativeFrames; // aircraft.jsonのdelayを適用するか
         // 機体レジストリの fanNodes: aircraft.jsonに無い(または名前が合わない)ファン・軸のノードも一緒に回す
         if (animDefs && Array.isArray(entry.fanNodes)) {
           entry.fanNodes.forEach(n => animDefs.propNodes.push({
@@ -1064,6 +1243,47 @@
     }
   }
 
+  // =========================================================
+  // GeoFSの地図(マップ)にゴーストの位置・機首方位を表示する。
+  //   GeoFS本体のマルチプレイヤーと同じ geofs.map.updatePlayerMarker / deletePlayerMarker を使う。
+  //   ゴーストは青い機体アイコンの色違い(マゼンタ寄り)にして、実際のプレイヤーと区別する。
+  //   地図が開いている間だけ一定間隔で更新する(一時停止中でも位置は出る)。非表示にすると地図からも消える。
+  // =========================================================
+  const GHOST_MAP_ICON_KEY = 'playbackGhost';
+  const MAP_MARKER_PERIOD_MS = 500;
+  const mapSync = { players: new Set(), timer: null };
+
+  function ensureGhostMapIcon() {
+    const g = window.geofs;
+    if (!g || !g.map || !g.map.icons || typeof g.map.updatePlayerMarker !== 'function') return false;
+    if (!g.map.icons[GHOST_MAP_ICON_KEY]) {
+      const base = g.map.icons.blue || { size: [30, 30], anchor: [15, 15], className: 'geofs-map-icon' };
+      g.map.icons[GHOST_MAP_ICON_KEY] = Object.assign({}, base, { className: (base.className || 'geofs-map-icon') + ' geofs-ghost-map-icon' });
+    }
+    if (!document.getElementById('playback-ghost-map-css')) {
+      const st = document.createElement('style');
+      st.id = 'playback-ghost-map-css';
+      st.textContent = '.geofs-ghost-map-icon { filter: hue-rotate(95deg) saturate(1.6); }';
+      document.head.appendChild(st);
+    }
+    return true;
+  }
+
+  function mapSyncAdd(player) {
+    mapSync.players.add(player);
+    if (!mapSync.timer) {
+      mapSync.timer = setInterval(() => {
+        mapSync.players.forEach((p) => {
+          try { p.updateMapMarker(); } catch (e) { /* 地図の更新失敗で再生を止めない */ }
+        });
+      }, MAP_MARKER_PERIOD_MS);
+    }
+  }
+
+  function mapSyncRemove(player) {
+    mapSync.players.delete(player);
+  }
+
   class GhostPlayer {
     constructor(clock) {
       this.clock = clock; // 複数体で共有するMasterClock
@@ -1073,6 +1293,53 @@
       this.updateHandler = null;
       this.modelUrl = null; // 自動解決 or 手動指定された機体モデルの.glb/.gltf URL
       this.animDefs = null; // aircraft.jsonから読み取ったフラップ/エアブレーキのアニメーション定義
+      this.mapInfo = null; // 地図に出すときの { id, label, aircraft }
+    }
+
+    // GeoFSの地図に出すマーカーの情報(id: マーカーの識別子, label: 表示名, aircraft: 機体名)
+    setMapInfo(info) {
+      this.mapInfo = info;
+    }
+
+    // 地図(GeoFSのマップ)上のゴーストの位置・機首方位・速度・高度を更新する。
+    // 地図が閉じているとき(geofs.map.mapActive が false)は何もしない。
+    updateMapMarker() {
+      if (!this.mapInfo || !this.samples || this.samples.length < 2) return;
+      const g = window.geofs;
+      if (!g || !g.map || !g.map.mapActive || !ensureGhostMapIcon()) return;
+      const t = this.getCurrentElapsed();
+      const a = this._sampleAt(t);
+      // 速度(kt): 0.5秒先との水平距離から求める。再生が止まっているときは0
+      let kt = 0;
+      if (this.clock.playing) {
+        const b = this._sampleAt(Math.min(t + 0.5, this.getDuration()));
+        const dy = (b.lla[0] - a.lla[0]) * 111320;
+        const dx = (b.lla[1] - a.lla[1]) * 111320 * Math.cos(a.lla[0] * Math.PI / 180);
+        kt = Math.hypot(dx, dy) / 0.5 * 1.943844;
+      }
+      const heading = ((a.htr[0] * 180 / Math.PI) % 360 + 360) % 360;
+      g.map.updatePlayerMarker(
+        this.mapInfo.id,
+        [a.lla[0], a.lla[1], a.lla[2], heading],
+        this.mapInfo.label,
+        GHOST_MAP_ICON_KEY,
+        this.mapInfo.aircraft || 'unknown',
+        Math.round(kt)
+      );
+    }
+
+    // 地図からゴーストのマーカーを消し、更新の対象から外す
+    removeMapMarker() {
+      mapSyncRemove(this);
+      if (!this.mapInfo) return;
+      try {
+        const g = window.geofs;
+        if (g && g.map && typeof g.map.deletePlayerMarker === 'function' && window.ui && window.ui.playerMarkers && window.ui.playerMarkers[this.mapInfo.id]) {
+          g.map.deletePlayerMarker(this.mapInfo.id);
+        }
+      } catch (e) {
+        console.warn('[Playback Ghost] 地図のマーカー削除に失敗しました', e);
+      }
     }
 
     // グループ内の最長の長さ(ループ周期)を設定する。自分より短い間は最終フレームで待機する
@@ -1117,6 +1384,7 @@
         this.updateHandler = () => this._update();
         window.geofs.api.viewer.scene.preRender.addEventListener(this.updateHandler);
       }
+      mapSyncAdd(this); // 地図にも表示する
       this.clock.play(); // 複数体で共有。既に再生中なら何もしない
     }
 
@@ -1130,6 +1398,7 @@
     setVisible(visible) {
       if (!visible) {
         if (this.entity) this.entity.show = false;
+        this.removeMapMarker(); // 地図からも消す
         if (this.updateHandler) {
           window.geofs.api.viewer.scene.preRender.removeEventListener(this.updateHandler);
           this.updateHandler = null;
@@ -1142,11 +1411,14 @@
           this.updateHandler = () => this._update();
           window.geofs.api.viewer.scene.preRender.addEventListener(this.updateHandler);
         }
+        mapSyncAdd(this); // 地図にも表示する
         this._renderAt(this.getCurrentElapsed()); // 現在のクロック位置に即座に合わせる
+        this.updateMapMarker();
       }
     }
 
     _reset() {
+      this.removeMapMarker();
       if (this.updateHandler) {
         window.geofs.api.viewer.scene.preRender.removeEventListener(this.updateHandler);
         this.updateHandler = null;
@@ -1613,6 +1885,7 @@
       vtolTakeoff: cfg.vtolTakeoff || null,
       engineFan: (AIRCRAFT_REGISTRY[cfg.aircraft] || {}).engineFan || null,
       collapseGaps: cfg.collapseGaps !== false, // 既定で記録の途切れ(空白)を詰める。詰めたくない時だけ collapseGaps: false
+      removeParkedHops: cfg.removeParkedHops !== false, // 既定で、駐機中に浮き上がる記録を取り除く。残したい時だけ removeParkedHops: false
       ready: false
     }));
     const ui = new UiModule.UI(playerEntries);
@@ -1627,6 +1900,11 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const samples = TapeModule.parseSamples(await res.json());
         entry.player.setSamples(samples);
+        entry.player.setMapInfo({
+          id: 'playback-ghost-' + i,
+          label: '[Ghost] ' + entry.label,
+          aircraft: (AIRCRAFT_REGISTRY[cfg.aircraft] || {}).displayName || cfg.aircraft
+        });
         console.log(`[GeoFS Playback Ghost] [${entry.label}] ready.`, samples.length, 'samples');
 
         if (aircraft.modelUrl) {
@@ -1641,6 +1919,13 @@
         console.error(`[GeoFS Playback Ghost] [${entry.label}] load failed`, err);
       }
     }));
+
+    // エンジンを切った駐機中に一度だけ宙に浮いて落ちる記録を取り除く(時間の詰めより前に行う)。
+    // 無効にしたいplaybackは PLAYBACK_REGISTRY で removeParkedHops: false を付ける。
+    playerEntries.filter(e => e.ready && e.removeParkedHops).forEach((e) => {
+      const r = TapeModule.removeParkedHops(e.player.getSamples());
+      if (r.count) console.log(`[Playback Ghost] [${e.label}] 駐機中に浮き上がる記録を ${r.count} か所取り除きました(${r.removedSec.toFixed(1)}s 短縮)。`);
+    });
 
     // 時間の詰め: collapseGaps が true のplaybackは、記録の途切れ(ポーズ)区間を再生時間から取り除く。
     // (fillGapsFromの参照になる場合もあるため、補完より前に行う)
