@@ -28,6 +28,23 @@
   //                      GeoFS本体のモデルを動かして測って決める(B777は X→-X, Y→-Y, Z→-Z)。
   //   engineFan        : { maxRpm, maxDegPerSec } を付けると、エンジンファン(aircraft.jsonのvalue:"prop")を
   //                      記録のエンジン回転数に比例した速さで回す(F-35のリフトファンのようにVTOL専用のものには付けない)
+  //   fanAxis          : { axis:'Z', ratio:-1 } を付けると、aircraft.jsonの"prop"(エンジンファン)の回転軸・向きをこの値に置き換える。
+  //                      モデルのファンの実際の軸(メッシュの薄い方向)がJSONの軸と違い、ファンが首を振るように回ってしまう機体用。
+  //                      ratio は回転の向き(1か-1)。
+  //   dedupeParts      : true にすると、aircraft.jsonの複数のpartに同じノード・同じ内容のアニメーションが重複して書かれているとき、1回分だけ動かす
+  //                      (GeoFS本体は重複を足し合わせないため。B789の主脚・脚扉は重複していて、足すと回転が2倍になる)。
+  //   sequentialAnim   : true にすると、同じノードに掛かる回転(フラップ・エアブレーキ等)を、軸ごとに足し合わせず
+  //                      aircraft.jsonの記述順に1つずつ掛ける(GeoFS本体と同じ。X軸とZ軸が同時に動くノードで効く)。
+  //   hideThresholdFromJson : true にすると、gearPositionによる非表示(hide)のしきい値を、既定の0.7ではなく
+  //                      aircraft.jsonの値のまま使う(B789の前脚は0.99で隠れる。0.7だと降着中に前脚が消えてしまう)。
+  //   partsBaseUrl     : aircraft.jsonの別モデルの部品(アフターバーナーの炎など。type:"none"で model を持つpart)の相対パスの基準。
+  //                      GeoFSサーバー上のその機体のフォルダ(例 '/models/aircraft/premium/fa18/')。未指定ならその部品は出さない。
+  //                      F-35Bのように ../../ で他の機体のフォルダを指す記述も、この基準から解決する。
+  //                      (GeoFS v4 は .glb、3.9 は .gltf をGeoFSサーバーから読む。3.geo-fs.com には .glb が無いため)
+  //   afterburner      : false にすると、その機体にアフターバーナーを付けない
+  //   hideAfterburnerInVtol : true にすると、VTOLモード中(sample.vtol が0より大きい間)はアフターバーナーを出さない(F-35B用)
+  //   engineSound      : false にすると、その機体のエンジン音を鳴らさない(音はaircraft.jsonの sounds のうち音量がrpmで決まるもの)
+  //   soundBaseUrl     : エンジン音の相対パスの基準(既定は '/' = GeoFSサイトのルート。GeoFS本体の音と同じファイルを使う)
   //   gameAircraftId   : modelUrlが空のときGeoFS内部リストから探すための機体ID(通常は不要)
   // =========================================================
   const AIRCRAFT_REGISTRY = {
@@ -35,6 +52,8 @@
       displayName: 'F-35B', // 地図のツールチップに出す機体名
       modelUrl: 'https://oc135.github.io/test6/f35b1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/f35baircraft.json',
+      partsBaseUrl: '/backend/aircraft/repository/M135_267286_5229/', // F-35B(GeoFS機体ID 5229)のフォルダ。aircraft.jsonの ../../../../models/aircraft/premium/fa18/afterburner.gltf はここから解決する
+      hideAfterburnerInVtol: true, // VTOL中(ノズルを下に向けている間)はアフターバーナーを出さない
       aircraftJsonText: null,
       gameAircraftId: null
     },
@@ -43,6 +62,8 @@
       displayName: 'F-35B', // 地図のツールチップに出す機体名
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/vmfa211f3501_1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/f35baircraft.json',
+      partsBaseUrl: '/backend/aircraft/repository/M135_267286_5229/', // F-35B(GeoFS機体ID 5229)のフォルダ。aircraft.jsonの ../../../../models/aircraft/premium/fa18/afterburner.gltf はここから解決する
+      hideAfterburnerInVtol: true, // VTOL中(ノズルを下に向けている間)はアフターバーナーを出さない
       aircraftJsonText: null,
       gameAircraftId: null
     },
@@ -51,6 +72,8 @@
       displayName: 'F-35B', // 地図のツールチップに出す機体名
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/vmfa211f3503_1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/f35baircraft.json',
+      partsBaseUrl: '/backend/aircraft/repository/M135_267286_5229/', // F-35B(GeoFS機体ID 5229)のフォルダ。aircraft.jsonの ../../../../models/aircraft/premium/fa18/afterburner.gltf はここから解決する
+      hideAfterburnerInVtol: true, // VTOL中(ノズルを下に向けている間)はアフターバーナーを出さない
       aircraftJsonText: null,
       gameAircraftId: null
     },
@@ -70,6 +93,7 @@
       nativeFrames: true, // GeoFS本体と同じ向き・量で動かす(回転軸の変換・符号補正なし・delay・scale)
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/vfa213f18214_1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/fa18aircraft.json',
+      partsBaseUrl: '/models/aircraft/premium/fa18/', // アフターバーナーの炎(afterburner.glb)はGeoFSサーバーのF/A-18Fのフォルダにある
       aircraftJsonText: null,
       engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
       gameAircraftId: null
@@ -80,6 +104,7 @@
       nativeFrames: true,
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/vfa213f18201_1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/fa18aircraft.json',
+      partsBaseUrl: '/models/aircraft/premium/fa18/', // アフターバーナーの炎(afterburner.glb)はGeoFSサーバーのF/A-18Fのフォルダにある
       aircraftJsonText: null,
       engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
       gameAircraftId: null
@@ -102,7 +127,36 @@
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/a359aircraft.json',
       aircraftJsonText: null,
       nativeFrames: true,
+      // nativeAxes / fanAxis は指定しない(標準の対応 X→-X, Y→+Z, Z→-Y を使う)。
+      //   公式機体(tapeの機体ID 24)は本番GeoFS(version 4)で forceZup:true で読み込まれ、この対応になる(公式のA350と全ノード一致を確認)。
+      //   ファンもJSONのまま(prop・Y軸)で本体と同じ向きに回る。
+      engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
+      gameAircraftId: null
+    },
+    // Boeing 787-9 (JAL塗装)
+    'b789-jal': {
+      displayName: 'Boeing 787-9', // 地図のツールチップに出す機体名
+      modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/jalb789_1.glb',
+      aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/b789aircraft.json',
+      aircraftJsonText: null,
+      nativeFrames: true,
       nativeAxes: { X: [-1, 0, 0], Y: [0, -1, 0], Z: [0, 0, -1] }, // このモデルは全軸が局所軸の逆向き(GeoFS本体で測定)
+      engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
+      hideThresholdFromJson: true, // 前脚(nose_leg)はgearPosition 0.99で隠れる(既定の0.7だと降着中に消える)
+      dedupeParts: true, // 主脚・脚扉のpartが重複している(本体は1回分しか動かさない)
+      sequentialAnim: true, // フラップ4+スポイラー全開で、右翼のフェアリングがずれないよう記述順に回転を掛ける
+      gameAircraftId: null
+    },
+    // Boeing 777-300ER (ANA塗装)
+    'b77w-ana': {
+      displayName: 'Boeing 777-300ER', // 地図のツールチップに出す機体名
+      modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/anab77weevee_1.glb',
+      aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/b77waircraft.json',
+      aircraftJsonText: null,
+      nativeFrames: true,
+      // nativeAxes / fanAxis は指定しない(標準の対応 X→-X, Y→+Z, Z→-Y を使う)。
+      //   公式機体(tapeの機体ID 25)は本番GeoFS(version 4)で forceZup:true で読み込まれ、この対応になる(公式のB777-300ERと全ノード一致を確認)。
+      //   ファンもJSONのまま(prop・Y軸)で本体と同じ向きに回る。
       engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
       gameAircraftId: null
     },
@@ -127,6 +181,8 @@
       displayName: 'F-35B', // 地図のツールチップに出す機体名
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/nof35_1.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/f35baircraft.json',
+      partsBaseUrl: '/backend/aircraft/repository/M135_267286_5229/', // F-35B(GeoFS機体ID 5229)のフォルダ。aircraft.jsonの ../../../../models/aircraft/premium/fa18/afterburner.gltf はここから解決する
+      hideAfterburnerInVtol: true, // VTOL中(ノズルを下に向けている間)はアフターバーナーを出さない
       aircraftJsonText: null,
       signs: { vtol: -1 }, // VTOLのノズル等の回転方向を反転(1か-1)
       gameAircraftId: null
@@ -137,6 +193,7 @@
       modelUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/acftc17.glb',
       aircraftJsonUrl: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/c1aircraft.json',
       aircraftJsonText: null,
+      signs: { gear: -1 }, // 脚・ボギー・パネル・ハッチの回転方向を反転(GeoFS本体のC-1で測定。扉は既定の-1のまま)
       engineFan: { maxRpm: 10000, maxDegPerSec: 1080 }, // エンジンファンをエンジン回転数に合わせて回す(最大回転数での角速度[度/秒])
       gameAircraftId: null
     }
@@ -167,8 +224,10 @@
     { aircraft: 'f35b-nof35', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTA_F35_3.json', vtolTakeoff: { nozzleScale: 0.5, startSec: 925, untilSec: 987 } },
     { aircraft: 'fa18', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTA_F18_1.json' },
     { aircraft: 'fa18-201', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTA_F18_2.json' },
-    { aircraft: 'b772-ana', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTT_B772_ANA_1.json' },
-    { aircraft: 'a359-jal', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTT_A359_JAL_1.json' },
+    { aircraft: 'b772-ana', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTT_B772_ANA_1.json', syncGroup: 'rjtt' },
+    { aircraft: 'a359-jal', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTT_A359_JAL_1.json', syncGroup: 'rjtt' },
+    { aircraft: 'b789-jal', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTT_B789_JAL_1.json', syncGroup: 'rjtt' },
+    { aircraft: 'b77w-ana', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTT_B77W_ANA_1.json', syncGroup: 'rjtt' },
     { aircraft: 'kc135r', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTY_KC135R_1.json', syncGroup: 'rjty' },
     { aircraft: 'b738-jal', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJBD_B738_1.json' },
     { aircraft: 'f35b-vmfa211', url: 'https://raw.githubusercontent.com/OC135/test8/refs/heads/main/RJTY_F35_1.json', syncGroup: 'rjty', fillGapsFrom: 'RJTY_F35_2.json', collapseGaps: false },
@@ -219,6 +278,10 @@
   // aircraft.jsonの minRPM:1000, maxRPM:10000 と値の範囲が一致することを想定した暫定値。
   // 違う場合はUIパネルのct表示を参考に調整してください(stの値も今後表示対象に含める予定)。
   const ST_RPM_INDEX = 3;
+  // アフターバーナーの炎を、aircraft.jsonの位置からさらに機体後方へずらす量(メートル)。エンジンにめり込んで見えるときは大きく、離れて見えるときは小さく(0で本体と同じ位置)
+  const AFTERBURNER_BACK_OFFSET_M = 0.2;
+  // st[0]はGeoFSが記録する「接地中(groundContact)」フラグ(0/1)。ボギーの傾きなど、接地中か空中かで動きが変わる部品に使う。
+  const ST_GROUND_INDEX = 0;
 
   // =========================================================
   // GeoFSネイティブのフライトレコーダー(tape)形式をゴースト再生用に変換する
@@ -825,6 +888,7 @@
     const flapNodes = [];
     const airbrakeNodes = [];
     const gearNodes = [];
+    const groundTiltNodes = []; // ボギー等: function「groundContact ? atilt : 空中の値」の回転(接地中=機体ピッチに追従 / 空中=固定角)
     const vtolNodes = [];
     const propNodes = [];
     const featherNodes = []; // エンジン排気ノズル(feather.XXX)。value:"rpm"で、rampで正規化して使う
@@ -843,14 +907,35 @@
     // だったため、gearチャンネルに限りこちらを優先して使う。
     const HIDE_THRESHOLD_OVERRIDE = { gear: 0.7 };
 
-    for (const part of partsArray) {
+    // dedupeParts: 同じノードを指す同一内容のpartが複数あっても、GeoFS本体では1回分しか動かない(実測)。
+    // 足し合わせると回転が2倍になるので、2つ目以降は無視する(内容が違うものは従来どおり足し合わせる)。
+    const seenAnimPart = new Map(); // 「ノード+アニメーション内容」→最初に現れたpartの番号
+    let animSeq = 0; // aircraft.json上のアニメーションの出現順(sequentialAnimで回転を掛ける順番に使う)
+    for (let partIdx = 0; partIdx < partsArray.length; partIdx++) {
+      const part = partsArray[partIdx];
       if (!Array.isArray(part.animations)) continue;
       const nodeName = part.node || part.name; // nodeが無ければpart名がノード名になる規則
       for (const anim of part.animations) {
+        if (entry && entry.dedupeParts) {
+          // 別のpartに同じノード・同じ内容のアニメーションが既にあれば、2つ目以降は無視する
+          const sig = nodeName + '|' + JSON.stringify(anim);
+          if (seenAnimPart.has(sig) && seenAnimPart.get(sig) !== partIdx) continue;
+          seenAnimPart.set(sig, partIdx);
+        }
         const hasRamp = Array.isArray(anim.valueRamp) && anim.valueRamp.length >= 2;
+        animSeq++;
+        if (anim.type === 'rotate' && anim.axis && typeof anim.ratio === 'number' && typeof anim.function === 'string') {
+          // GeoFS本体のボギーの動き: {return groundContact ? values['atilt'] : N}。atiltは機体のピッチ(度)。
+          // 接地中は機体のピッチに合わせて傾き、空中ではN度ぶんの角度になる(GeoFS本体で実測して確認)。
+          const gm = /groundContact\s*\?\s*geofs\.animation\.values\[\s*['"]atilt['"]\s*\]\s*:\s*(-?\d+(?:\.\d+)?)/.exec(anim.function);
+          if (gm) {
+            groundTiltNodes.push({ seq: animSeq, node: nodeName, axis: anim.axis.toUpperCase(), ratio: anim.ratio, offset: anim.offset || 0, fmin: anim.fmin, fmax: anim.fmax, airValue: parseFloat(gm[1]) });
+            continue;
+          }
+        }
         if (anim.type === 'rotate' && anim.axis && (typeof anim.ratio === 'number' || hasRamp)) {
           // valueRamp: 値(0〜1)を等間隔に並べた角度テーブルで線形補間する方式(ratioの代わり)
-          const entry = { node: nodeName, axis: anim.axis.toUpperCase(), ratio: anim.ratio, fmin: anim.fmin, fmax: anim.fmax, delay: anim.delay || 0, valueRamp: hasRamp ? anim.valueRamp : null };
+          const entry = { seq: animSeq, node: nodeName, axis: anim.axis.toUpperCase(), ratio: anim.ratio, fmin: anim.fmin, fmax: anim.fmax, delay: anim.delay || 0, valueRamp: hasRamp ? anim.valueRamp : null };
           if (anim.value === 'flapsPosition' || anim.value === 'flapsValue') flapNodes.push(entry);
           if (anim.value === 'airbrakesPosition') airbrakeNodes.push(entry);
           if (anim.value === 'gearPosition') {
@@ -866,6 +951,9 @@
         } else if (anim.type === 'hide' && anim.value === 'rpm' && typeof anim.lt === 'number' && part.parent !== 'cockpit') {
           // エンジン回転数が lt 未満の間は非表示(A350のスピニングファン円盤など。GeoFS本体で動作確認済み)
           hideNodes.push({ node: nodeName, channel: 'rpm', below: anim.lt });
+        } else if (anim.type === 'hide' && anim.value === 'rpm' && typeof anim.gt === 'number' && part.parent !== 'cockpit') {
+          // hide rpm gt: rpmが値を超えたら隠す(B77Wの止まっているファン。2500ちょうどでは隠れず、2501で隠れる)
+          hideNodes.push({ node: nodeName, channel: 'rpm', above: anim.gt });
         } else if (anim.type === 'hide' && CHANNEL_MAP[anim.value] && part.parent !== 'cockpit') {
           // cockpit配下(計器盤等)は外観表示に関係ないので除外
           const channel = CHANNEL_MAP[anim.value];
@@ -873,17 +961,43 @@
           hideNodes.push({
             node: nodeName,
             channel,
-            threshold: HIDE_THRESHOLD_OVERRIDE[channel] !== undefined ? HIDE_THRESHOLD_OVERRIDE[channel] : jsonThreshold
+            threshold: (!(entry && entry.hideThresholdFromJson) && HIDE_THRESHOLD_OVERRIDE[channel] !== undefined) ? HIDE_THRESHOLD_OVERRIDE[channel] : jsonThreshold
           });
         }
       }
     }
 
+    // 本体とは別のモデルとして付く部品(アフターバーナーの炎)。モデルを持ち、表示/非表示がエンジン回転数(rpm系)で決まるものだけ対象にする
+    const PART_ANIM_TYPES = ['show', 'justshow', 'hide', 'justhide', 'scale', 'translate', 'rotate'];
+    const modelParts = [];
+    partsArray.forEach((part) => {
+      const refGltf2 = (part.gltf2model && part.gltf2model.url) || null; // glTF 2.0 (.glb): GeoFS v4(Cesium 1.104以降)が使う
+      const refLegacy = part.model || null;                              // 旧形式(.gltf): GeoFS 3.9(古いCesium)が使う
+      const ref = refGltf2 || refLegacy;
+      if (!ref || !Array.isArray(part.animations)) return;
+      if (!part.animations.some(a => a.type === 'show' && typeof a.value === 'string' && /^rpm/.test(a.value))) return;
+      modelParts.push({
+        name: part.name || ref,
+        ref,
+        refGltf2,
+        refLegacy,
+        position: Array.isArray(part.position) ? [part.position[0] || 0, part.position[1] || 0, part.position[2] || 0] : [0, 0, 0],
+        scale: Array.isArray(part.scale) ? [part.scale[0], part.scale[1], part.scale[2]] : [1, 1, 1],
+        animations: part.animations.filter(a => PART_ANIM_TYPES.indexOf(a.type) >= 0)
+      });
+    });
+    // エンジン音: sounds のうち、音量が rpm で決まるループ音(rpm0, rpm1, ...)。タイヤ音・始動音などは対象外
+    const rpmDriven = (e) => (Array.isArray(e) ? e : [e]).some(x => x && typeof x.value === 'string' && /^rpm/.test(x.value));
+    const engineSounds = (Array.isArray(root.sounds) ? root.sounds : []).filter(sd => sd && sd.file && sd.effects && sd.effects.volume && rpmDriven(sd.effects.volume));
+
     const flapsSteps = typeof root.flapsSteps === 'number' && root.flapsSteps > 0 ? root.flapsSteps : 1;
 
+    console.log('[Playback Ghost] 別モデルの部品(アフターバーナー等):', modelParts.map(p => p.name + ' ' + p.ref));
+    console.log('[Playback Ghost] エンジン音の定義:', engineSounds.map(sd => sd.id + ' ' + sd.file));
     console.log('[Playback Ghost] フラップのアニメーション定義:', flapNodes, ' flapsSteps:', flapsSteps);
     console.log('[Playback Ghost] エアブレーキのアニメーション定義:', airbrakeNodes);
     console.log('[Playback Ghost] ギアのアニメーション定義:', gearNodes);
+    console.log('[Playback Ghost] 接地/空中で動くボギーの定義:', groundTiltNodes);
     console.log('[Playback Ghost] VTOLのアニメーション定義(vtolTakeoff指定のplaybackで適用):', vtolNodes);
     console.log('[Playback Ghost] エンジン排気ノズル(feather)のアニメーション定義:', featherNodes);
     console.log('[Playback Ghost] hide(非表示)のアニメーション定義:', hideNodes);
@@ -893,15 +1007,21 @@
     if (!gearNodes.length) console.warn('[Playback Ghost] ギアのアニメーション定義(value:"gearPosition")が見つかりませんでした。');
     if (!featherNodes.length) console.warn('[Playback Ghost] 排気ノズルのアニメーション定義(value:"rpm")が見つかりませんでした。');
 
-    return { flapNodes, airbrakeNodes, gearNodes, vtolNodes, propNodes, featherNodes, hideNodes, scaleNodes, flapsSteps };
+    // 追尾カメラの初期距離: aircraft.json の cameras.follow.distance(GeoFS本体のfollowカメラの距離)
+    const followDistance = (root.cameras && root.cameras.follow && typeof root.cameras.follow.distance === 'number') ? root.cameras.follow.distance : null;
+
+    return { flapNodes, airbrakeNodes, gearNodes, groundTiltNodes, vtolNodes, propNodes, featherNodes, hideNodes, scaleNodes, flapsSteps, modelParts, engineSounds, followDistance };
   }
 
   // flapPos/airbrakePos(いずれも0〜1に正規化済み)から、ノードごとの軸別回転角度(度)を計算する。
   // 同じノード・同じ軸に複数の寄与(フラップ由来+エアブレーキ由来など)がある場合は加算する。
-  function computeNodeRotationDegrees(animDefs, flapPos, airbrakePos, gearPos, rpm, vtolPos, vtolNozzleScale, vtolFanDeg) {
+  function computeNodeRotationDegrees(animDefs, flapPos, airbrakePos, gearPos, rpm, vtolPos, vtolNozzleScale, vtolFanDeg, groundInfo) {
     const byNodeAxis = {}; // key: "node|axis" -> 度
+    const bySeq = {}; // node -> [{ axis, deg, seq }] (sequentialAnim用: aircraft.jsonの記述順に回転を掛ける)
 
-    function addContribution(entry, value) {
+    // mult: 回転方向の符号(1/-1)。valueRampの場合は、ランプを引いた後に掛ける
+    //   (value側に符号を掛けると、value=0のとき符号が消えて、ランプ先頭が0でないノードの向きが逆になるため)
+    function addContribution(entry, value, mult) {
       let deg;
       if (entry.valueRamp) {
         // valueの符号は向きの反転(SIGN定数)として扱い、絶対値でテーブルを引く
@@ -912,10 +1032,12 @@
       } else {
         deg = value * entry.ratio;
       }
+      if (typeof mult === 'number') deg *= mult;
       if (typeof entry.fmin === 'number') deg = Math.max(entry.fmin, deg);
       if (typeof entry.fmax === 'number') deg = Math.min(entry.fmax, deg);
       const key = entry.node + '|' + entry.axis;
       byNodeAxis[key] = (byNodeAxis[key] || 0) + deg;
+      if (animDefs.sequentialAnim && deg) (bySeq[entry.node] = bySeq[entry.node] || []).push({ axis: entry.axis, deg, seq: entry.seq || 0 });
     }
 
     // 回転方向の符号。機体ごとにレジストリの signs で上書きできる(未指定なら共通の定数を使う)
@@ -937,7 +1059,21 @@
     };
     animDefs.flapNodes.forEach(e => addContribution(e, dl(flapPos, e) * flapSign));
     animDefs.airbrakeNodes.forEach(e => addContribution(e, dl(airbrakePos, e) * airbrakeSign));
-    animDefs.gearNodes.forEach(e => addContribution(e, dl(gearPos, e) * (e.isDoor ? gearDoorSign : gearSign)));
+    animDefs.gearNodes.forEach(e => addContribution(e, dl(gearPos, e), e.isDoor ? gearDoorSign : gearSign));
+    // ボギー: 本体と同じく  角度 = (接地中なら atilt(度) / 空中ならairValue) × ratio + offset を fmin〜fmax で丸める(丸めは掛け算の後)。
+    //   ギアのvalueRamp(gearNodes)とは別のアニメーションなので、同じノード・軸に足し合わせる。
+    if (animDefs.groundTiltNodes && animDefs.groundTiltNodes.length) {
+      const gi = groundInfo || { onGround: false, atiltDeg: 0 };
+      animDefs.groundTiltNodes.forEach(e => {
+        let deg = (gi.onGround ? gi.atiltDeg : e.airValue) * e.ratio + e.offset;
+        if (e.fmin && deg < e.fmin) deg = e.fmin; // 本体と同じ判定(0は無視)
+        if (e.fmax && deg > e.fmax) deg = e.fmax;
+        deg *= gearSign;
+        const key = e.node + '|' + e.axis;
+        byNodeAxis[key] = (byNodeAxis[key] || 0) + deg;
+        if (animDefs.sequentialAnim && deg) (bySeq[e.node] = bySeq[e.node] || []).push({ axis: e.axis, deg, seq: e.seq || 0 });
+      });
+    }
     // 垂直離着陸(VTOL)モードのアニメーション(optionalAnimatedPartPosition)。
     // sample.vtol(0〜1)が与えられた時だけ動かす(tapeのct値からは動かさない)。
     // ノズル本体(VTOL_NOZZLE_NODES)だけは角度を vtolNozzleScale 倍にする(扉・リフトファン等はそのまま)。
@@ -976,7 +1112,13 @@
       if (!byNode[node]) byNode[node] = {};
       byNode[node][axis] = byNodeAxis[key];
     }
-    return byNode; // { ノード名: { X: 度, Y: 度, Z: 度 }, ... }
+    // sequentialAnim: 同じノードの回転を、軸ごとに足し合わせず、aircraft.jsonの記述順に1つずつ掛ける
+    //   (GeoFS本体がそうしている。X軸とZ軸の回転が同時に大きく掛かるノードは、順序で結果が変わる)
+    for (const node in bySeq) {
+      if (!byNode[node]) byNode[node] = {};
+      byNode[node].seq = bySeq[node].sort((a, b) => a.seq - b.seq);
+    }
+    return byNode; // { ノード名: { X: 度, Y: 度, Z: 度, seq?: [...] }, ... }
   }
 
   function nodeRotationToQuaternion(rotDeg, nodeName, animDefs) {
@@ -999,6 +1141,16 @@
       ['Y', window.Cesium.Cartesian3.UNIT_Y],
       ['Z', window.Cesium.Cartesian3.UNIT_Z]
     ];
+    if (animDefs && animDefs.sequentialAnim && Array.isArray(rotDeg.seq)) {
+      const vec = {};
+      axes.forEach(([n, v]) => { vec[n] = v; });
+      for (const r of rotDeg.seq) {
+        if (!vec[r.axis]) continue;
+        const qAxis = window.Cesium.Quaternion.fromAxisAngle(vec[r.axis], toRad(r.deg));
+        q = window.Cesium.Quaternion.multiply(q, qAxis, new window.Cesium.Quaternion());
+      }
+      return q;
+    }
     for (const [axisName, axisVec] of axes) {
       if (!rotDeg[axisName]) continue;
       const qAxis = window.Cesium.Quaternion.fromAxisAngle(axisVec, toRad(rotDeg[axisName]));
@@ -1015,6 +1167,10 @@
       const v = values[h.channel];
       if (typeof h.below === 'number') {
         if (typeof v === 'number' && v < h.below) hidden.add(h.node); // 〜未満で非表示(rpm)
+        continue;
+      }
+      if (typeof h.above === 'number') {
+        if (typeof v === 'number' && v > h.above) hidden.add(h.node); // 〜を超えたら非表示(rpm)
         continue;
       }
       if (typeof v === 'number' && v >= h.threshold) hidden.add(h.node);
@@ -1039,7 +1195,13 @@
 
     const rpm = (sample.st && sample.st[ST_RPM_INDEX] !== undefined) ? sample.st[ST_RPM_INDEX] : 0;
 
-    const nodeRotDeg = computeNodeRotationDegrees(animDefs, flapPos, airbrakePos, gearPos, rpm, sample.vtol || 0, sample.vtolNozzleScale, (sample.vtolFan || 0) + ((sample.fan || 0) % 360));
+    // 接地フラグ(st[0])と、GeoFSの atilt(度)。ボギーの傾きに使う。
+    //   atilt = GeoFSの htr[1] で、機首上げのとき負になる。このスクリプトの sample.htr[1](Cesiumのpitch)は機首上げが正なので符号を反転する。
+    const groundInfo = {
+      onGround: !!(sample.st && sample.st[ST_GROUND_INDEX] > 0.5),
+      atiltDeg: (sample.htr && typeof sample.htr[1] === 'number') ? -sample.htr[1] * 180 / Math.PI : 0
+    };
+    const nodeRotDeg = computeNodeRotationDegrees(animDefs, flapPos, airbrakePos, gearPos, rpm, sample.vtol || 0, sample.vtolNozzleScale, (sample.vtolFan || 0) + ((sample.fan || 0) % 360), groundInfo);
     const hiddenNodes = computeHiddenNodes(animDefs, { flap: flapPos, airbrake: airbrakePos, gear: gearPos, rpm: rpm });
 
     try {
@@ -1183,6 +1345,20 @@
         if (animDefs) animDefs.nativeFrames = !!entry.nativeFrames; // GeoFS本体と同じ回転の掛け方で動かすか
         if (animDefs) animDefs.nativeAxes = entry.nativeAxes || null; // nativeFramesの回転軸の対応(モデルごと)
         if (animDefs) animDefs.applyDelay = !!entry.applyDelay || !!entry.nativeFrames; // aircraft.jsonのdelayを適用するか
+        if (animDefs) animDefs.sequentialAnim = !!entry.sequentialAnim; // 回転をaircraft.jsonの記述順に掛けるか
+        if (animDefs) animDefs.partsBaseUrl = entry.partsBaseUrl || null; // 別モデルの部品(アフターバーナー)の相対パスの基準(GeoFSサーバー上の機体フォルダ)
+        if (animDefs) animDefs.soundBaseUrl = entry.soundBaseUrl || '/'; // エンジン音ファイルの相対パスの基準(既定はサイトのルート)
+        if (animDefs && entry.afterburner === false) animDefs.modelParts = []; // アフターバーナーを付けない機体
+        if (animDefs) animDefs.hideAfterburnerInVtol = entry.hideAfterburnerInVtol === true; // VTOL中はアフターバーナーを出さない機体
+        if (animDefs && entry.engineSound === false) animDefs.engineSounds = []; // エンジン音を付けない機体
+        // 機体レジストリの fanAxis: aircraft.jsonの"prop"の軸・向きを、モデルのファンの実際の軸に置き換える
+        if (animDefs && entry.fanAxis && entry.fanAxis.axis) {
+          const fa = entry.fanAxis;
+          animDefs.propNodes = animDefs.propNodes.map(e => Object.assign({}, e, {
+            axis: String(fa.axis).toUpperCase(),
+            ratio: (typeof e.ratio === 'number' ? e.ratio : 1) * (typeof fa.ratio === 'number' ? fa.ratio : 1)
+          }));
+        }
         // 機体レジストリの fanNodes: aircraft.jsonに無い(または名前が合わない)ファン・軸のノードも一緒に回す
         if (animDefs && Array.isArray(entry.fanNodes)) {
           entry.fanNodes.forEach(n => animDefs.propNodes.push({
@@ -1196,6 +1372,521 @@
     }
     return { load, applyControlAnimation, buildHeadingPitchRoll };
   })();
+
+
+  // =========================================================
+  // MODULE: EffectsModule
+  //   ゴースト機体に付ける「本体とは別のモデルの部品」(アフターバーナーの炎など)と、エンジン音。
+  //   どちらも aircraft.json の記述(parts の model / animations、sounds の effects)に従い、
+  //   GeoFS本体の動き(Aircraft.placePart / audio.update)と同じ計算で動かす。
+  // =========================================================
+  const EffectsModule = (function () {
+    const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const DEG2RAD = Math.PI / 180;
+
+    // geofs.animation.getRampValue と同じ(台形: t[0]〜t[1]で0→1、t[1]〜t[2]で1、t[2]〜t[3]で1→0。範囲外は0)
+    function rampValue(t, a) {
+      if (!(a > t[0] && a < t[3])) return 0;
+      return a < t[1] ? (a - t[0]) / (t[1] - t[0]) : a > t[2] ? 1 - (a - t[2]) / (t[3] - t[2]) : 1;
+    }
+    // geofs.animation.getRampRatio と同じ(0〜1の値を、等間隔に並べた表で線形補間する)
+    function rampRatio(t, a) {
+      if (a < 0 || a > 1) return 0;
+      const n = t.length - 1, r = 1 / n;
+      let o = Math.ceil(a / r);
+      const s = clampN(o - 1, 0, n - 1);
+      o = clampN(o, 1, n);
+      const c = t[s], u = t[o];
+      return u > c ? c + (u - c) * ((a - s * r) / r) : u + (c - u) * ((r - (a - s * r)) / r);
+    }
+
+    // geofs.animation.filter の移植(aircraft.jsonの animations / sounds.effects で使われる項目のみ。処理の順番も本体と同じ)。
+    //   t: {value, ramp, valueRamp, between, delay, threshold, gt, lt, ratio, offset, fmin, fmax, ...}
+    //   values: { rpm, rpmLeft, rpmRight, optionalAnimatedPartPosition, ... }  value名 → 数値
+    function animFilter(t, values) {
+      let a;
+      if (t.value === 'random') a = Math.random();
+      else if (Array.isArray(t.value)) {
+        a = 0;
+        t.value.forEach((k) => { const v = values[k] || 0; if (Math.abs(v) > Math.abs(a)) a = v; });
+      } else a = (t.value && values[t.value]) || 0;
+      if (t.eq) a = a == t.eq ? 1 : 0;
+      if (t.notEq) a = a != t.notEq ? 1 : 0;
+      if (t.ramp) a = rampValue(t.ramp, a);
+      else if (t.valueRamp) a = rampRatio(t.valueRamp, a);
+      else if (t.ratioRamp) a *= rampRatio(t.ratioRamp, a);
+      if (t.modulo) a %= t.modulo || 1;
+      if (t.inverse) a = 1 - a;
+      if (t.floor) a = Math.floor(a);
+      if (t.abs) a = Math.abs(a);
+      if (t.between) a = (a > t.between[0] && a < t.between[1]) ? 1 : 0;
+      if (t.outside) a = (a < t.outside[0] && a > t.outside[1]) ? 1 : 0;
+      if (t.delay) { a -= t.delay; a = clampN(a, 0, 1); if (t.delay < 0) a += t.delay; }
+      if (t.threshold) a = a < t.threshold ? 0 : a - t.threshold;
+      if (t.negthreshold) a = a > t.negthreshold ? 0 : a - t.negthreshold;
+      if (t.gt) a = a > t.gt ? 1 : 0;
+      if (t.lt) a = a < t.lt ? 1 : 0;
+      if (t.min && a < t.min) a = t.min;
+      if (t.max && a > t.max) a = t.max;
+      if (t.preoffset) a += t.preoffset;
+      if (t.ratio) a *= t.ratio;
+      if (t.power) a = Math.pow(a, t.power);
+      if (t.offset) a += t.offset;
+      if (t.fmin && a < t.fmin) a = t.fmin;
+      if (t.fmax && a > t.fmax) a = t.fmax;
+      if (t.constant) a = t.constant;
+      return a;
+    }
+
+    // ---------------------------------------------------------
+    // 別モデルの部品(アフターバーナーの炎)
+    //   GeoFS本体は、この部品を機体と同じ向きの座標系(X右/Y前/Z上)に、part.position の位置・part.scale の大きさで置く
+    //   (modelMatrix = 機体の向き × diag(scale)、実測で確認)。向きの変換は機体モデルと同じなので、
+    //   ここでも「ゴースト機体の位置・向き(orientation)」に position を足し、scale をかけて置けばよい。
+    //   アニメーション(show / scale / translate / rotate)は本体の placePart と同じ意味で評価する。
+    //     show: 値>0で表示 / scale: 元の大きさ+axis×値(複数あれば後のものが勝つ) /
+    //     translate: 位置に axis×値を加える / rotate: 機体の座標系で、部品の原点まわりに回す(本体の向きは json の角度の逆回り)
+    // ---------------------------------------------------------
+    // aircraft.json上のモデルの参照(相対パス)を、GeoFSサーバー上のURLにする。
+    //   modern=true (GeoFS v4: Cesium 1.104以降) は glTF 2.0 の .glb、
+    //   modern=false (GeoFS 3.9: 古いCesium) は本体と同じ旧形式の .gltf を使う
+    //   (3.9のサーバーには .glb が無く、404になるため)。
+    function resolvePartUrl(ref, baseUrl, modern) {
+      const r = String(ref);
+      const file = modern ? r.replace(/\.gltf(?=($|\?))/i, '.glb') : r.replace(/\.glb(?=($|\?))/i, '.gltf');
+      return new URL(file, new URL(baseUrl, window.location.origin)).href;
+    }
+
+    function axisVector(axis) {
+      if (Array.isArray(axis)) return [axis[0] || 0, axis[1] || 0, axis[2] || 0];
+      const k = String(axis || '').toUpperCase();
+      return k === 'X' ? [1, 0, 0] : k === 'Y' ? [0, 1, 0] : k === 'Z' ? [0, 0, 1] : [0, 0, 0];
+    }
+
+    class GhostParts {
+      // specs: AircraftModule.loadAnimationDefinitions の modelParts / baseUrl: レジストリの partsBaseUrl
+      constructor(specs, baseUrl, hideInVtol) {
+        this.disposed = false;
+        this.parts = (specs || []).map((spec) => ({ spec, model: null, url: null }));
+        this.baseUrl = baseUrl;
+        this.hideInVtol = !!hideInVtol; // true: VTOLモード中(sample.vtol > 0)は部品を出さない
+        this._warned = false;
+      }
+
+      load() {
+        if (!this.baseUrl) {
+          console.warn('[Playback Ghost] アフターバーナー等の別モデルの置き場所(レジストリの partsBaseUrl)が未指定のため、表示しません。');
+          return;
+        }
+        const modern = typeof window.Cesium.Model.fromGltfAsync === 'function'; // v4は fromGltfAsync、3.9(Cesium 1.96)は fromGltf
+        this.parts.forEach((p) => {
+          const ref = modern ? (p.spec.refGltf2 || p.spec.refLegacy || p.spec.ref) : (p.spec.refLegacy || p.spec.refGltf2 || p.spec.ref);
+          p.url = resolvePartUrl(ref, this.baseUrl, modern);
+          this._createModel(p.url).then((m) => {
+            p.model = m;
+            if (m) console.log('[Playback Ghost] 部品モデルを読み込みました:', p.spec.name, p.url);
+          }).catch((e) => {
+            console.warn('[Playback Ghost] 部品モデルの読み込みに失敗しました:', p.spec.name, p.url, e);
+          });
+        });
+        console.log('[Playback Ghost] 別モデルの部品を読み込みます:', this.parts.map(p => p.spec.name + ' ← ' + p.url));
+      }
+
+      async _createModel(url) {
+        const C = window.Cesium;
+        const viewer = window.geofs.api.viewer;
+        const opts = { url, modelMatrix: C.Matrix4.clone(C.Matrix4.IDENTITY), shadows: C.ShadowMode.DISABLED, show: false, allowPicking: false };
+        // Cesium 1.104以降は fromGltfAsync(GeoFS v4)、それ以前は fromGltf(GeoFS 3.x)
+        const modern = typeof C.Model.fromGltfAsync === 'function';
+        const model = modern ? await C.Model.fromGltfAsync(opts) : C.Model.fromGltf(opts);
+        if (this.disposed) { try { model.destroy(); } catch (e) { /* 既に破棄済み */ } return null; }
+        viewer.scene.primitives.add(model);
+        // 古いCesium(3.9)は読み込みが非同期で進むので、失敗したときにわかるようにする
+        if (!modern && model.readyPromise && typeof model.readyPromise.catch === 'function') {
+          model.readyPromise.catch((e) => console.warn('[Playback Ghost] 部品モデルの読み込みに失敗しました:', url, e));
+        }
+        return model;
+      }
+
+      // pos: ゴースト機体のECEF位置 / orientation: 機体の向き(ECEFへの回転のクォータニオン) / shown: 機体が表示中か
+      update(pos, orientation, sample, shown) {
+        const C = window.Cesium;
+        const rpm = (sample.st && sample.st[ST_RPM_INDEX] != null) ? sample.st[ST_RPM_INDEX] : 0;
+        const nozzleK = sample.vtolNozzleScale == null ? 1 : sample.vtolNozzleScale;
+        const values = { rpm, rpmLeft: rpm, rpmRight: rpm, optionalAnimatedPartPosition: sample.vtol || 0 };
+        const rot3 = C.Matrix3.fromQuaternion(orientation, new C.Matrix3());
+        this.parts.forEach((p) => {
+          if (!p.model) return;
+          let visible = true;
+          const scale = p.spec.scale.slice();
+          const trans = p.spec.position.slice();
+          trans[1] -= AFTERBURNER_BACK_OFFSET_M; // 機体の後ろ(-Y)へ少しずらす
+          let q = C.Quaternion.clone(C.Quaternion.IDENTITY);
+          p.spec.animations.forEach((a) => {
+            let o = animFilter(a, values);
+            if (a.delay) o *= 1 / (1 - Math.abs(a.delay)); // 本体は delay のぶん ratio を 1/(1-|delay|) 倍にして読み込む
+            if (typeof o !== 'number' || isNaN(o)) return;
+            // VTOLのノズルは、playbackごとの nozzleScale 倍だけ動かしている(ノズル本体のノードと同じ量にそろえる)
+            if (a.value === 'optionalAnimatedPartPosition' && (a.type === 'rotate' || a.type === 'translate')) o *= nozzleK;
+            switch (a.type) {
+              case 'show': visible = o > 0; break;
+              case 'justshow': if (o > 0) visible = true; break;
+              case 'hide': visible = !(o > 0); break;
+              case 'justhide': if (o > 0) visible = false; break;
+              case 'scale': { const ax = axisVector(a.axis); for (let i = 0; i < 3; i++) scale[i] = p.spec.scale[i] + ax[i] * o; break; }
+              case 'translate': { const ax = axisVector(a.axis); for (let i = 0; i < 3; i++) trans[i] += ax[i] * o; break; }
+              case 'rotate': {
+                const ax = axisVector(a.axis);
+                const rq = C.Quaternion.fromAxisAngle(new C.Cartesian3(ax[0], ax[1], ax[2]), -o * DEG2RAD); // 本体は json の角度の逆回り
+                q = C.Quaternion.multiply(q, rq, new C.Quaternion());
+                break;
+              }
+              default: break;
+            }
+          });
+          const off = C.Matrix3.multiplyByVector(rot3, new C.Cartesian3(trans[0], trans[1], trans[2]), new C.Cartesian3());
+          const t = C.Cartesian3.add(pos, off, new C.Cartesian3());
+          const r = C.Quaternion.multiply(orientation, q, new C.Quaternion());
+          C.Matrix4.fromTranslationQuaternionRotationScale(t, r, new C.Cartesian3(scale[0], scale[1], scale[2]), p.model.modelMatrix);
+          if (this.hideInVtol && (sample.vtol || 0) > 0) visible = false; // VTOL中はアフターバーナーを出さない
+          p.model.show = !!(shown && visible);
+          if (p.model.show && !p.loggedShown) { // 最初に炎が出たときに一度だけ知らせる(再生位置の目印・動作確認用)
+            p.loggedShown = true;
+            console.log('[Playback Ghost] アフターバーナーを表示しました:', p.spec.name, 'rpm=' + Math.round(rpm));
+          }
+        });
+      }
+
+      hide() {
+        this.parts.forEach((p) => { if (p.model) p.model.show = false; });
+      }
+
+      dispose() {
+        this.disposed = true;
+        const viewer = window.geofs && window.geofs.api && window.geofs.api.viewer;
+        this.parts.forEach((p) => {
+          if (!p.model) return;
+          try { viewer.scene.primitives.remove(p.model); } catch (e) { /* 既に破棄済み */ }
+          p.model = null;
+        });
+      }
+    }
+
+    // ---------------------------------------------------------
+    // エンジン音
+    //   aircraft.json の sounds のうち、音量が rpm で決まるもの(rpm0 / rpm1 / rpm2 / rpm3 のループ音)を、ゴーストごとに鳴らす。
+    //   音量・ピッチは本体と同じ式(volume / pitch の effects)。距離による音量・こもり・ドップラーも本体(audio.update)と同じ式。
+    //   本体は自機の音しか鳴らさないため、ゴースト用に「遠すぎると聞こえない」減衰を足している。
+    // ---------------------------------------------------------
+    const GHOST_SOUND_FADE_START_M = 10000; // これより近ければ本体の式どおりの音量
+    const GHOST_SOUND_FADE_END_M = 30000; // これより遠ければ無音(その間は直線的に小さくする)
+
+    const AudioEngine = {
+      enabled: true, // パネルのチェックボックスで切り替える
+      ctx: null,
+      master: null,
+      buffers: new Map(),
+      getCtx() {
+        if (this.ctx) return this.ctx;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.connect(this.ctx.destination);
+        // ブラウザの自動再生制限: ページを操作するまで止まっていることがあるので、操作のたびに再開を試みる
+        const unlock = () => { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); };
+        ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(ev => document.addEventListener(ev, unlock, true));
+        unlock();
+        return this.ctx;
+      },
+      // GeoFS本体の設定(サウンドON/OFF・音量)に従う
+      syncMaster() {
+        if (!this.master) return;
+        const g = window.geofs;
+        const pref = g && g.preferences;
+        const soundOn = !(pref && pref.sound === false);
+        const vol = pref && typeof pref.volume === 'number' ? pref.volume : 1;
+        const target = (this.enabled && soundOn) ? clampN(vol, 0, 1) : 0;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.05);
+      },
+      loadBuffer(url) {
+        if (this.buffers.has(url)) return this.buffers.get(url);
+        const p = (async () => {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + url);
+          const data = await res.arrayBuffer();
+          return await new Promise((ok, ng) => this.ctx.decodeAudioData(data, ok, ng));
+        })();
+        p.catch(() => this.buffers.delete(url));
+        this.buffers.set(url, p);
+        return p;
+      }
+    };
+
+    // sounds[].effects.volume / pitch は、オブジェクト1つか配列で書かれる
+    const asList = (x) => (Array.isArray(x) ? x : (x ? [x] : []));
+
+    class GhostEngineSound {
+      // defs: aircraft.json の sounds のうち音量が rpm で決まるもの / baseUrl: サイトのルート('/')
+      constructor(defs, baseUrl) {
+        this.defs = defs;
+        this.baseUrl = baseUrl || '/';
+        this.voices = [];
+        this.started = false;
+        this.disposed = false;
+        this.prevDist = null;
+        this.prevT = 0;
+        this.approach = 0; // 近づく速さ(m/s)
+      }
+
+      start() {
+        if (this.started) return;
+        this.started = true;
+        const ctx = AudioEngine.getCtx();
+        if (!ctx) { console.warn('[Playback Ghost] このブラウザは Web Audio に対応していないため、エンジン音は鳴りません。'); return; }
+        this.defs.forEach((def) => {
+          // 本体は .ogg を .mp3 に読み替えて読み込む(サーバーには .mp3 が置かれている)
+          const file = String(def.file).replace(/\.ogg(?=($|\?))/i, '.mp3');
+          const url = new URL(file, new URL(this.baseUrl, window.location.origin)).href;
+          AudioEngine.loadBuffer(url).then((buffer) => {
+            if (this.disposed) return;
+            const src = ctx.createBufferSource();
+            src.buffer = buffer;
+            src.loop = true;
+            const gain = ctx.createGain();
+            gain.gain.value = 0;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 24000;
+            src.connect(gain);
+            gain.connect(filter);
+            filter.connect(AudioEngine.master);
+            src.start(0);
+            this.voices.push({ def, src, gain, filter });
+          }).catch((e) => console.warn('[Playback Ghost] エンジン音の読み込みに失敗しました:', def.id, url, e));
+        });
+        console.log('[Playback Ghost] エンジン音を読み込みます:', this.defs.map(d => d.id + ' ← ' + d.file));
+      }
+
+      // 無音にする(一時停止・非表示のとき)
+      mute() {
+        const ctx = AudioEngine.ctx;
+        if (!ctx) return;
+        this.prevDist = null;
+        this.approach = 0;
+        this.voices.forEach(v => v.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.05));
+      }
+
+      // rpm: 記録のエンジン回転数 / worldPos: ゴースト機体のECEF位置 / active: 再生中かつ表示中か
+      update(rpm, worldPos, active) {
+        const ctx = AudioEngine.ctx;
+        if (!ctx || !this.voices.length) return;
+        if (!active || !AudioEngine.enabled) { this.mute(); return; }
+        AudioEngine.syncMaster();
+        const C = window.Cesium;
+        const cam = window.geofs.api.viewer.camera.positionWC;
+        const d = C.Cartesian3.distance(cam, worldPos);
+        // 近づく速さ(ドップラー用)。シークなどで距離が飛んだときは捨てる
+        const now = performance.now();
+        if (this.prevDist != null) {
+          const dt = (now - this.prevT) / 1000;
+          if (dt > 0.001 && dt < 0.5) {
+            const v = clampN((this.prevDist - d) / dt, -500, 500);
+            this.approach += (v - this.approach) * 0.2;
+          } else this.approach = 0;
+        }
+        this.prevDist = d;
+        this.prevT = now;
+        // GeoFS本体(audio.update)と同じ式
+        const dist = clampN(4 / Math.pow(0.005 * d + 2, 2) + 0.01, 0.05, 1);
+        const lp = clampN(1 / (0.01 * d), 0.05, 1);
+        const cutoff = 1e4 * lp;
+        const n = Math.round(10 * clampN(5e-4 * d, 0.001, 1)) / 10;
+        const q = 20 * n - 10;
+        const doppler = clampN(0.003 * this.approach, -0.5, 1);
+        const range = clampN((GHOST_SOUND_FADE_END_M - d) / (GHOST_SOUND_FADE_END_M - GHOST_SOUND_FADE_START_M), 0, 1);
+        const values = { rpm, rpmLeft: rpm, rpmRight: rpm };
+        const nowT = ctx.currentTime;
+        this.voices.forEach((v) => {
+          let vol = dist * range;
+          asList(v.def.effects && v.def.effects.volume).forEach((e) => { vol *= animFilter(Object.assign({ ratio: 1 }, e), values); });
+          let pitch = 1;
+          asList(v.def.effects && v.def.effects.pitch).forEach((e) => { pitch *= animFilter(e, values); });
+          v.gain.gain.setTargetAtTime(clampN(vol, 0, 1), nowT, 0.04);
+          v.src.playbackRate.setTargetAtTime(clampN(pitch + doppler, 0.1, 4), nowT, 0.04);
+          v.filter.frequency.setTargetAtTime(clampN(cutoff, 0, 24000), nowT, 0.04);
+          v.filter.Q.setTargetAtTime(q, nowT, 0.04);
+        });
+      }
+
+      dispose() {
+        this.disposed = true;
+        this.voices.forEach((v) => {
+          try { v.src.stop(); } catch (e) { /* 既に停止済み */ }
+          try { v.src.disconnect(); v.gain.disconnect(); v.filter.disconnect(); } catch (e) { /* 既に切断済み */ }
+        });
+        this.voices = [];
+      }
+    }
+
+    return { GhostParts, GhostEngineSound, AudioEngine, animFilter, rampValue, rampRatio, resolvePartUrl };
+  })();
+
+  // =========================================================
+  // MODULE: ChaseModule
+  //   GeoFSの「chase」カメラで、選んだゴーストを見続ける(追尾カメラ)。
+  //   GeoFS本体のchaseカメラ(geofs.camera.update の "chase" の分岐)と同じ動きにしている:
+  //     ・カメラの位置はその場に置いたまま(マウスで動かせる)
+  //     ・毎フレーム、向きだけを対象へ向ける(マウスのボタンを押している間は向けない)
+  //   本体は自機の方へ向けるので、そのあとでゴースト側へ向け直す。
+  //   オプション: 「ゴーストの動きに合わせてカメラも動かす」をONにすると、ゴーストとの相対位置を保ったまま一緒に動く。
+  // =========================================================
+  const ChaseModule = (function () {
+    const state = { entry: null, listener: null, followMove: false, lastEnu: null, onStop: null };
+
+    const viewer = () => window.geofs.api.viewer;
+    const modeOf = (name) => {
+      const modes = window.geofs && window.geofs.camera && window.geofs.camera.modes;
+      return Array.isArray(modes) ? modes.find(m => m && m.name === name) : null;
+    };
+    const fix360 = (a) => ((a % 360) + 360) % 360;
+
+    // 選んだゴーストの、いまの位置(ECEF)とサンプル。ゴースト側の描画と同じ計算(_sampleAt)で求める
+    function poseOf(player) {
+      const sm = player._sampleAt(player.getCurrentElapsed());
+      return { sample: sm, pos: window.Cesium.Cartesian3.fromDegrees(sm.lla[1], sm.lla[0], sm.lla[2]) };
+    }
+
+    // カメラが地面の下に入らないようにする
+    function groundClamp(pos) {
+      const C = window.Cesium;
+      try {
+        const carto = C.Cartographic.fromCartesian(pos);
+        const h = viewer().scene.globe.getHeight(carto);
+        if (typeof h === 'number' && carto.height < h + 1) {
+          carto.height = h + 1;
+          return C.Cartographic.toCartesian(carto);
+        }
+      } catch (e) { /* 地形がまだ読み込み前なら何もしない */ }
+      return pos;
+    }
+
+    // カメラをその場から、posの方へ向ける
+    function aim(pos) {
+      const C = window.Cesium;
+      const cam = viewer().camera;
+      const camPos = C.Cartesian3.clone(cam.positionWC);
+      const inv = C.Matrix4.inverse(C.Transforms.eastNorthUpToFixedFrame(camPos), new C.Matrix4());
+      const d = C.Matrix4.multiplyByPoint(inv, pos, new C.Cartesian3());
+      const hor = Math.hypot(d.x, d.y);
+      if (hor + Math.abs(d.z) < 1e-6) return;
+      const heading = Math.atan2(d.x, d.y);
+      const pitch = Math.atan2(d.z, hor);
+      cam.setView({ orientation: { heading, pitch, roll: 0 } });
+      try { // GeoFS本体が参照する値も合わせておく
+        const gc = window.geofs.camera;
+        const carto = C.Cartographic.fromCartesian(camPos);
+        gc.lla = [C.Math.toDegrees(carto.latitude), C.Math.toDegrees(carto.longitude), carto.height];
+        gc.htr = [fix360(C.Math.toDegrees(heading)), fix360(C.Math.toDegrees(pitch)), 0];
+      } catch (e) { /* 無くても向きは変わっている */ }
+    }
+
+    // ゴーストの描画と同じタイミングで呼ぶ(pos: ゴーストのECEF位置)
+    function apply(pos) {
+      if (!state.entry) return;
+      const C = window.Cesium;
+      const cam = viewer().camera;
+      const enu = C.Transforms.eastNorthUpToFixedFrame(pos);
+      if (state.followMove && state.lastEnu) { // 前のフレームのゴーストとの相対位置(ENU)を保ったまま、カメラも動かす
+        const inv = C.Matrix4.inverse(state.lastEnu, new C.Matrix4());
+        const off = C.Matrix4.multiplyByPoint(inv, cam.positionWC, new C.Cartesian3());
+        const np = groundClamp(C.Matrix4.multiplyByPoint(enu, off, new C.Cartesian3()));
+        C.Cartesian3.clone(np, cam.position);
+      }
+      state.lastEnu = enu;
+      const ctl = window.controls;
+      if (ctl && ctl.mouse && ctl.mouse.down) return; // マウス操作中は向きを変えない(GeoFS本体のchaseと同じ)
+      aim(pos);
+    }
+
+    function followDistance(player) {
+      const d = player.animDefs && player.animDefs.followDistance;
+      return Math.min(150, Math.max(15, typeof d === 'number' ? d : 30));
+    }
+
+    // カメラを、ゴーストの後方・少し右上へ移す(「カメラをゴーストの近くへ移動」ボタンを押したときだけ。その後はその場に置いたまま)
+    function placeNearTarget() {
+      const e = state.entry;
+      if (!e) return false;
+      const C = window.Cesium;
+      const { pos, sample } = poseOf(e.player);
+      const D = followDistance(e.player);
+      const right = D * 0.25, up = D * 0.2, h = sample.htr[0];
+      const enu = C.Transforms.eastNorthUpToFixedFrame(pos);
+      const off = new C.Cartesian3(right * Math.cos(h) - D * Math.sin(h), -right * Math.sin(h) - D * Math.cos(h), up);
+      const np = groundClamp(C.Matrix4.multiplyByPoint(enu, off, new C.Cartesian3()));
+      C.Cartesian3.clone(np, viewer().camera.position);
+      state.lastEnu = enu;
+      aim(pos);
+      return true;
+    }
+
+    function start(entry) {
+      const g = window.geofs;
+      const chase = modeOf('chase');
+      if (!g || !g.camera || !chase) {
+        console.warn('[Playback Ghost] GeoFSのchaseカメラが見つからないため、追尾できません。');
+        return false;
+      }
+      const player = entry.player;
+      if (!player.entity) { try { player.seek(player.getCurrentElapsed()); } catch (e) { /* 下の確認で判定する */ } }
+      if (!player.entity) return false;
+      state.entry = entry;
+      state.lastEnu = null;
+      if (g.camera.currentModeName !== 'chase') g.camera.set(chase.mode); // GeoFSのカメラをchaseにする
+      const { pos } = poseOf(player); // 選んだだけではカメラの位置は動かさない(向きだけをゴーストへ向ける)
+      if (!state.listener) {
+        state.listener = () => {
+          const en = state.entry;
+          if (!en) return;
+          if (window.geofs.camera.currentModeName !== 'chase') { stop('camera'); return; } // ユーザーがカメラを切り替えた
+          const pl = en.player;
+          if (!pl.entity || pl.entity.show === false || en.enabled === false) { stop('hidden'); return; }
+          if (pl.clock.playing && pl.updateHandler) return; // 再生中は、ゴーストの描画(_renderAt)と同じタイミングで向ける
+          apply(poseOf(pl).pos); // 停止中・ポーズ中
+        };
+        viewer().scene.preRender.addEventListener(state.listener);
+      }
+      apply(pos);
+      console.log('[Playback Ghost] chaseカメラでゴーストを追尾します:', entry.label);
+      return true;
+    }
+
+    // reason: 'user'(選択で解除) / 'camera'(GeoFSのカメラを切り替えた) / 'hidden'(ゴーストを非表示にした)
+    function stop(reason) {
+      if (!state.entry) return;
+      state.entry = null;
+      state.lastEnu = null;
+      if (state.listener) {
+        try { viewer().scene.preRender.removeEventListener(state.listener); } catch (e) { /* 既に外れている */ }
+        state.listener = null;
+      }
+      if (reason === 'user' || reason === 'hidden') { // 自機のカメラ(follow)に戻す
+        try { const f = modeOf('follow'); if (f) window.geofs.camera.set(f.mode); } catch (e) { /* 戻せなくても追尾は止まっている */ }
+      }
+      console.log('[Playback Ghost] chaseカメラの追尾をやめました:', reason);
+      if (state.onStop) state.onStop(reason);
+    }
+
+    return {
+      start, stop, apply, placeNearTarget,
+      isTarget: (player) => !!state.entry && state.entry.player === player,
+      setFollowMove: (on) => { state.followMove = !!on; state.lastEnu = null; },
+      set onStop(fn) { state.onStop = fn; }
+    };
+  })();
+
 
 
   // =========================================================
@@ -1294,6 +1985,31 @@
       this.modelUrl = null; // 自動解決 or 手動指定された機体モデルの.glb/.gltf URL
       this.animDefs = null; // aircraft.jsonから読み取ったフラップ/エアブレーキのアニメーション定義
       this.mapInfo = null; // 地図に出すときの { id, label, aircraft }
+      this.parts = null; // 別モデルの部品(アフターバーナーの炎)
+      this.sound = null; // エンジン音
+    }
+
+    // アフターバーナー・エンジン音を、機体のaircraft.jsonの記述があるときだけ用意する(1体につき1回)
+    _ensureEffects() {
+      const d = this.animDefs;
+      if (!d) return;
+      try {
+        if (!this.parts && d.modelParts && d.modelParts.length) {
+          this.parts = new EffectsModule.GhostParts(d.modelParts, d.partsBaseUrl, d.hideAfterburnerInVtol);
+          this.parts.load();
+        }
+        if (!this.sound && d.engineSounds && d.engineSounds.length) {
+          this.sound = new EffectsModule.GhostEngineSound(d.engineSounds, d.soundBaseUrl);
+          this.sound.start();
+        }
+      } catch (e) {
+        console.warn('[Playback Ghost] アフターバーナー/エンジン音の準備に失敗しました:', e);
+      }
+    }
+
+    _disposeEffects() {
+      if (this.parts) { this.parts.dispose(); this.parts = null; }
+      if (this.sound) { this.sound.dispose(); this.sound = null; }
     }
 
     // GeoFSの地図に出すマーカーの情報(id: マーカーの識別子, label: 表示名, aircraft: 機体名)
@@ -1380,6 +2096,7 @@
         this._createEntity();
       }
       this.entity.show = true;
+      this._ensureEffects();
       if (!this.updateHandler) {
         this.updateHandler = () => this._update();
         window.geofs.api.viewer.scene.preRender.addEventListener(this.updateHandler);
@@ -1398,6 +2115,8 @@
     setVisible(visible) {
       if (!visible) {
         if (this.entity) this.entity.show = false;
+        if (this.parts) this.parts.hide(); // 炎も消す
+        if (this.sound) this.sound.mute(); // 音も止める
         this.removeMapMarker(); // 地図からも消す
         if (this.updateHandler) {
           window.geofs.api.viewer.scene.preRender.removeEventListener(this.updateHandler);
@@ -1407,6 +2126,7 @@
         if (!this.samples || this.samples.length < 2) return;
         if (!this.entity) this._createEntity();
         this.entity.show = true;
+        this._ensureEffects();
         if (!this.updateHandler) {
           this.updateHandler = () => this._update();
           window.geofs.api.viewer.scene.preRender.addEventListener(this.updateHandler);
@@ -1418,6 +2138,7 @@
     }
 
     _reset() {
+      this._disposeEffects();
       this.removeMapMarker();
       if (this.updateHandler) {
         window.geofs.api.viewer.scene.preRender.removeEventListener(this.updateHandler);
@@ -1462,6 +2183,7 @@
       });
 
       AircraftModule.applyControlAnimation(this.entity, first, this.animDefs);
+      this._ensureEffects();
     }
 
     // 共有クロックの経過秒数を、この機体の記録の長さでループさせた値を返す
@@ -1558,10 +2280,29 @@
       this.entity.position.setValue(pos);
       this.entity.orientation.setValue(orientation);
       AircraftModule.applyControlAnimation(this.entity, sample, this.animDefs);
+      const shown = this.entity.show !== false;
+      if (this.parts) {
+        // 機体のエンティティはCesiumが次のフレームで反映するため、そのままだと炎(直接配置)だけが1フレーム先に進み、
+        // 動いている間エンジンにめり込む。炎を置く前にエンティティも今のフレームへ反映して、同じ位置にそろえる。
+        try {
+          const v = window.geofs.api.viewer;
+          if (v.dataSourceDisplay && typeof v.dataSourceDisplay.update === 'function') v.dataSourceDisplay.update(v.clock.currentTime);
+        } catch (e) { /* 反映できなくても炎は出す */ }
+        this.parts.update(pos, orientation, sample, shown); // アフターバーナーの炎
+      }
+      if (this.sound) { // エンジン音(再生中かつ表示中だけ鳴らす)
+        const rpm = (sample.st && sample.st[ST_RPM_INDEX] != null) ? sample.st[ST_RPM_INDEX] : 0;
+        this.sound.update(rpm, pos, shown && this.clock.playing);
+      }
+      if (ChaseModule.isTarget(this)) ChaseModule.apply(pos); // 追尾カメラ(chase)で見られているときは、描画と同じタイミングでカメラを向ける
     }
 
     _update() {
-      if (!this.clock.playing || !this.entity) return;
+      if (!this.entity) return;
+      if (!this.clock.playing) { // 一時停止中はエンジン音を止める(炎は止まった位置のまま)
+        if (this.sound) this.sound.mute();
+        return;
+      }
       this._renderAt(this.getCurrentElapsed());
     }
   }
@@ -1628,13 +2369,24 @@
       panel.className = 'geofs-list geofs-toggle-panel pg-ghost-list';
       panel.innerHTML = `
         <h3>Playback Ghost</h3>
-        <div id="pg-status" style="margin: 4px 0 8px;">読み込み中...</div>
+        <div id="pg-status" style="margin: 4px 0 4px;">読み込み中...</div>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin: 0 0 8px;"><input type="checkbox" id="pg-sound-toggle" checked> ゴーストのエンジン音</label>
 
-        <h6>表示するゴースト</h6>
-        <ul id="pg-checkboxes" class="geofs-list geofs-visible"></ul>
+        <h6 class="pg-fold" data-target="pg-body-ghosts" title="クリックで最小化/最大化">表示するゴースト</h6>
+        <div id="pg-body-ghosts">
+          <ul id="pg-checkboxes" class="geofs-list geofs-visible"></ul>
+        </div>
 
         <h6>再生位置（長さが近いものは1本に統合）</h6>
         <div id="pg-seeks"></div>
+
+        <h6 class="pg-fold" data-target="pg-body-chase" title="クリックで最小化/最大化">追尾カメラ(chase)</h6>
+        <div id="pg-body-chase">
+          <ul id="pg-chase-list" class="geofs-list geofs-visible"></ul>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin: 4px 0;"><input type="checkbox" id="pg-chase-move"> ゴーストの動きに合わせてカメラも動かす</label>
+          <button id="pg-chase-place" type="button" style="margin: 2px 0 4px; padding: 3px 8px; background:#2a2a2a; color:#fff; border:1px solid #666; border-radius:3px; cursor:pointer; font-size:12px;">カメラをゴーストの近くへ移動</button>
+          <div id="pg-chase-note" style="font-size:11px; line-height:1.4; margin-bottom:8px;">選んだゴーストを、GeoFSのchaseカメラで見続けます。</div>
+        </div>
 
         <h6>ct配列(操舵/フラップ/ギア等の生データ)</h6>
         <div id="pg-ct-debug" style="font-family: monospace; font-size:10px; line-height:1.5; white-space:pre-wrap; word-break:break-all;">-</div>
@@ -1647,6 +2399,26 @@
         console.warn('[Playback Ghost] .geofs-ui-left が見つからないため、パネルをbodyに直接追加します。');
         document.body.appendChild(panel);
       }
+
+      // --- 「表示するゴースト」「追尾カメラ」の見出しをクリックすると、その欄を最小化/最大化する ---
+      panel.querySelectorAll('.pg-fold').forEach((heading) => {
+        const body = panel.querySelector('#' + heading.dataset.target);
+        if (!body) return;
+        const title = heading.textContent;
+        let open = true;
+        const render = () => {
+          body.style.display = open ? '' : 'none';
+          heading.textContent = (open ? '▼ ' : '▶ ') + title;
+          heading.setAttribute('aria-expanded', String(open));
+        };
+        heading.style.cssText += 'cursor:pointer; user-select:none;';
+        heading.setAttribute('role', 'button');
+        heading.tabIndex = 0;
+        const toggle = () => { open = !open; render(); };
+        heading.addEventListener('click', toggle);
+        heading.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
+        render();
+      });
 
       // --- 各ゴーストの表示ON/OFFを切り替えるチェックボックス(親チェックボックスで一括切り替え) ---
       const checkboxContainer = panel.querySelector('#pg-checkboxes');
@@ -1682,6 +2454,60 @@
         });
       });
 
+      const soundToggle = panel.querySelector('#pg-sound-toggle');
+      soundToggle.addEventListener('change', () => {
+        EffectsModule.AudioEngine.enabled = soundToggle.checked; // 音量はGeoFS本体の設定(サウンドON/OFF・音量)にも従う
+        EffectsModule.AudioEngine.syncMaster();
+      });
+
+      // --- 追尾カメラ(chase): 追尾するゴーストを選ぶ ---
+      const chaseList = panel.querySelector('#pg-chase-list');
+      this.chaseNoteEl = panel.querySelector('#pg-chase-note');
+      this.chaseRadios = [];
+      const addChaseRadio = (value, text, disabled) => {
+        const li = document.createElement('li');
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex; align-items:center; gap:6px; cursor:pointer;';
+        const input = document.createElement('input');
+        input.type = 'radio'; input.name = 'pg-chase'; input.value = value; input.disabled = !!disabled;
+        label.append(input, document.createTextNode(text));
+        li.appendChild(label);
+        chaseList.appendChild(li);
+        return input;
+      };
+      const chaseNone = addChaseRadio('none', '追尾しない', false);
+      chaseNone.checked = true;
+      this.players.forEach((entry) => this.chaseRadios.push(addChaseRadio(String(this.chaseRadios.length), entry.label, !entry.ready)));
+      const chaseNote = (text) => { this.chaseNoteEl.textContent = text; };
+      const chaseDefaultNote = '選んだゴーストを、GeoFSのchaseカメラで見続けます(カメラの位置は動かさず、向きだけゴーストへ向けます。位置はマウスで動かせます)。';
+      chaseList.addEventListener('change', (ev) => {
+        const value = ev.target && ev.target.value;
+        if (value === undefined) return;
+        if (value === 'none') { ChaseModule.stop('user'); chaseNote(chaseDefaultNote); return; }
+        const entry = this.players[Number(value)];
+        if (!entry || entry.enabled === false) {
+          chaseNone.checked = true;
+          chaseNote('このゴーストは非表示です。「表示するゴースト」でONにしてから選んでください。');
+          return;
+        }
+        if (ChaseModule.start(entry)) {
+          chaseNote(chaseDefaultNote);
+        } else {
+          chaseNone.checked = true;
+          chaseNote('追尾を始められませんでした(コンソールを確認してください)。');
+        }
+      });
+      ChaseModule.onStop = (reason) => {
+        chaseNone.checked = true;
+        if (reason === 'camera') chaseNote('GeoFSのカメラを切り替えたため、追尾をやめました。');
+        else if (reason === 'hidden') chaseNote('追尾していたゴーストを非表示にしたため、追尾をやめました。');
+      };
+      panel.querySelector('#pg-chase-move').addEventListener('change', (ev) => ChaseModule.setFollowMove(ev.target.checked));
+      panel.querySelector('#pg-chase-place').addEventListener('click', () => {
+        if (!ChaseModule.placeNearTarget()) chaseNote('先に追尾するゴーストを選んでください。');
+      });
+      chaseNote(chaseDefaultNote);
+
       this.statusEl = panel.querySelector('#pg-status');
       this.ctDebugEl = panel.querySelector('#pg-ct-debug');
       this.seeksEl = panel.querySelector('#pg-seeks');
@@ -1697,6 +2523,7 @@
     markReady(index, usingRealModel) {
       this.players[index].ready = true;
       this.players[index].usingRealModel = usingRealModel;
+      if (this.chaseRadios && this.chaseRadios[index]) this.chaseRadios[index].disabled = false; // 追尾の対象に選べるようにする
       this._refreshOverallReadyState();
     }
 
